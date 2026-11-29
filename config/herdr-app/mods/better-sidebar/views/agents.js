@@ -400,7 +400,7 @@ export class Agents {
       .mx(3)
       .flex_none()
       .rounded(4)
-      .bg(a.status === "done" ? color : t.dim + "00");
+      .bg(a.status === "done" ? color : "#00000000");
   }
 
   // opts, from the lists view: `view` already read, `heading: false` under its tabs.
