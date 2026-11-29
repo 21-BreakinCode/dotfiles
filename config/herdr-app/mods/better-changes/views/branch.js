@@ -4,8 +4,10 @@ import { v_flex, h_flex } from "gpui-base";
 import { theme } from "herdr";
 import { TEXT, Message, codeFont } from "./ui.js";
 
-const GRAPH_CELL_WIDTH = 8;
-const GRAPH_LINE_HEIGHT = 20;
+const GRAPH_CELL_WIDTH = 10;
+const COMMIT_LINE_HEIGHT = 28;
+// Shorter, so Git's connector characters (| / \\) still meet the commit rows.
+const CONNECTOR_LINE_HEIGHT = 16;
 
 // Git draws one lane every two characters, so the column picks the colour.
 function GraphCells(graph) {
@@ -20,7 +22,7 @@ function GraphCells(graph) {
           .w(GRAPH_CELL_WIDTH)
           .flex_none()
           .text_color(laneColors[Math.floor(column / 2) % laneColors.length])
-          .child(character),
+          .child(character === "*" ? "●" : character),
       ),
     );
 }
@@ -31,8 +33,9 @@ function RefLabel(name) {
     .flex_none()
     .max_w(120)
     .truncate()
-    .px(5)
-    .rounded(4)
+    .px(6)
+    .py(1)
+    .rounded(5)
     .bg(t.raised)
     .text_size(TEXT.caption)
     .text_color(name === "HEAD" ? t.accent : t.foreground)
@@ -43,14 +46,14 @@ function GraphLine({ graph, hash, subject, labels }, index) {
   const row = h_flex()
     .id(`branch-line-${index}`)
     .flex_none()
-    .h(GRAPH_LINE_HEIGHT)
-    .gap(6)
+    .h(hash ? COMMIT_LINE_HEIGHT : CONNECTOR_LINE_HEIGHT)
+    .gap(8)
     .items_center()
     .text_size(TEXT.small)
     .child(GraphCells(graph));
   if (!hash) return row;
   return row
-    .children(labels.map(RefLabel))
+    .child(h_flex().flex_none().gap(4).children(labels.map(RefLabel)))
     .child(div().flex_1().min_w(0).truncate().child(subject));
 }
 
@@ -82,7 +85,7 @@ export const branchMethods = {
             div().flex_none().text_size(TEXT.caption).text_color(t.dim).child(`HEAD ${info.short}`),
           ),
       )
-      .child(v_flex().flex_none().px(8).children(info.lines.map(GraphLine)))
+      .child(v_flex().flex_none().px(10).py(4).children(info.lines.map(GraphLine)))
       .children(info.notes.map((note) => Message(note)));
   },
 };
