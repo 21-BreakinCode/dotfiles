@@ -67,6 +67,7 @@ class BetterChanges extends View {
     this.menuOpen = false;
     this.menuFocus = cx.focus_handle();
     this.closed = new Set();
+    this.lastTerminalByTab = new Map();
     this.collapsed = new Set(savedCollapsed());
     this.files = [];
     this.rows = [];

@@ -24,8 +24,10 @@ const READ_ONLY = [
 const BULK_PATHS = 200; // Per command, to stay under the system's argument limit.
 
 // The active terminal's folder, or the repository saved for our own diff tab,
-// since a mod pane has no terminal folder.
-function activeLocation() {
+// since a mod pane has no terminal folder. While a mod pane has focus, the
+// terminal focused last in that tab stays the source: `lastTerminalByTab`
+// maps a tab id to that terminal's pane id.
+function activeLocation(lastTerminalByTab) {
   const space = spaces().find((s) => s.active);
   const tab = space?.tabs?.find((t) => t.active)?.id;
   const candidates = panes().filter((p) => p.tab === tab && p.cwd);
@@ -33,9 +35,13 @@ function activeLocation() {
     const source = (shared("better-changes.diff-tabs") ?? {})[space?.id]?.source;
     if (source) return source;
   }
+  const focusedTerminal = candidates.find((p) => p.focused);
+  if (focusedTerminal) lastTerminalByTab.set(tab, focusedTerminal.pane);
+  const lastTerminal = candidates.find((p) => p.pane === lastTerminalByTab.get(tab));
   return {
     cwd:
-      candidates.find((p) => p.focused)?.cwd ??
+      focusedTerminal?.cwd ??
+      lastTerminal?.cwd ??
       candidates[0]?.cwd ??
       focused()?.cwd ??
       space?.folder,
@@ -51,18 +57,18 @@ export const gitMethods = {
       return (
         (shared("better-changes.diff-tabs") ?? {})[this.diffSpace]?.source ??
         this.source ??
-        activeLocation()
+        activeLocation(this.lastTerminalByTab)
       );
     if (this.source) return this.source;
     // A worktree picked in the panel holds until the person moves to another terminal folder.
-    const active = activeLocation();
+    const active = activeLocation(this.lastTerminalByTab);
     const picked = this.pickedWorktree;
     if (picked?.base === JSON.stringify(active)) return { cwd: picked.path, on: active.on };
     return active;
   },
 
   pickWorktree(path, cx) {
-    const active = activeLocation();
+    const active = activeLocation(this.lastTerminalByTab);
     this.pickedWorktree = { base: JSON.stringify(active), path };
     this.refresh(cx);
   },
