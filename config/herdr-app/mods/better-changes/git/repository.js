@@ -10,6 +10,7 @@ import {
   readLog,
   readCommitFiles,
   readWorktrees,
+  readBranchTree,
 } from "./reads.js";
 
 // Reads must not take optional index locks or start fsmonitor helpers.
@@ -116,6 +117,7 @@ export const gitMethods = {
     this.note = null;
     this.stopWatching();
     this.resetCommits();
+    this.resetBranch();
     if (this.input) {
       this.message = "";
       this.input.set_value("");
@@ -176,6 +178,7 @@ export const gitMethods = {
     this.branch = branch;
     this.repo = repo;
     if (this.tab === "commit") this.loadCommits(cx);
+    if (this.tab === "branch") this.loadBranch(cx);
   },
 
   // Remote repositories rely on the poll: watchFolder is local only.
@@ -321,6 +324,40 @@ export const gitMethods = {
       } finally {
         if (token === this.commitsToken) {
           this.commitsLoading = false;
+          cx.notify();
+        }
+      }
+    });
+  },
+
+  // ── Branch ────────────────────────────────────────────────────────────────
+
+  resetBranch() {
+    this.branchInfo = null;
+    this.branchLoading = false;
+    this.branchError = null;
+    this.branchToken = (this.branchToken ?? 0) + 1;
+  },
+
+  loadBranch(cx) {
+    if (this.branchLoading || !this.root || !this.hasHead) return;
+    const context = this.context;
+    const token = ++this.branchToken;
+    const isStale = () => token !== this.branchToken || !this.isCurrent(context);
+
+    this.branchLoading = true;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      try {
+        const info = await readBranchTree((args) => this.git(args), this.branchInfo);
+        if (isStale()) return;
+        this.branchInfo = info;
+        this.branchError = null;
+      } catch (error) {
+        if (!isStale()) this.branchError = error.message;
+      } finally {
+        if (token === this.branchToken) {
+          this.branchLoading = false;
           cx.notify();
         }
       }

@@ -118,6 +118,75 @@ export async function readBehind(git, committed) {
   return behind.code === 0 ? Number(behind.stdout) || 0 : 0;
 }
 
+// Git's own graph of the checked-out commit, its upstream, and the local and
+// remote default branch. `previous` is returned as is while none of those moved.
+export async function readBranchTree(git, previous, limit = 60) {
+  const read = async (args) => {
+    const result = await git(args);
+    return result.code === 0 ? result.stdout.trim() : null;
+  };
+  const head = await read(["rev-parse", "--verify", "HEAD"]);
+  if (!head) throw Error("Cannot read HEAD");
+  const short = await read(["rev-parse", "--short", "HEAD"]);
+  const branch = await read(["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  const upstream = await read(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
+
+  const remoteDefaultOf = (remote) =>
+    read(["symbolic-ref", "--short", `refs/remotes/${remote}/HEAD`]);
+  let remote = upstream?.split("/")[0] ?? "origin";
+  let remoteDefault = await remoteDefaultOf(remote);
+  if (!remoteDefault && remote !== "origin") {
+    remote = "origin";
+    remoteDefault = await remoteDefaultOf(remote);
+  }
+  const localName = remoteDefault?.slice(remote.length + 1);
+  const hashOf = (ref) => read(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+  const localHash = localName ? await hashOf(`refs/heads/${localName}`) : null;
+
+  const refs = [
+    { name: "HEAD", hash: head },
+    { name: upstream, hash: upstream && (await hashOf("@{u}")) },
+    { name: remoteDefault, hash: remoteDefault && (await hashOf(remoteDefault)) },
+    { name: localName, hash: localHash },
+  ].filter((ref) => ref.hash);
+  const key = JSON.stringify([branch, refs]);
+  if (previous?.key === key) return previous;
+
+  const log = await git([
+    "log",
+    "--graph",
+    "--topo-order",
+    "--no-color",
+    "--no-show-signature",
+    "--format=%x00%H%x00%s",
+    "-n",
+    String(limit),
+    ...new Set(refs.map((ref) => ref.hash)),
+    "--",
+  ]);
+  if (log.code !== 0) throw Error(log.stderr || "Cannot read history");
+
+  const labelsOf = (hash) => [
+    ...new Set(refs.filter((ref) => ref.hash === hash).map((ref) => ref.name)),
+  ];
+  const graphLines = lines(log.stdout).map((line) => {
+    const [graph, hash, subject] = line.split("\0");
+    return { graph: graph.trimEnd(), hash, subject, labels: hash ? labelsOf(hash) : [] };
+  });
+
+  const shown = new Set(graphLines.flatMap((line) => line.labels));
+  const notes = [
+    !upstream && "no upstream",
+    !remoteDefault && `${remote}/HEAD not set: run git remote set-head ${remote} -a`,
+    localName && !localHash && `no local ${localName}`,
+    ...refs
+      .filter((ref) => !shown.has(ref.name))
+      .map((ref) => `${ref.name} is older than the ${limit} commits shown`),
+  ].filter(Boolean);
+
+  return { key, branch, short, lines: graphLines, notes: [...new Set(notes)] };
+}
+
 export async function readLog(git, count, skip) {
   const log = await git([
     "log",

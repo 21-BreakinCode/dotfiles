@@ -5,6 +5,7 @@
 //   views/sidebar.js    the tabs, options menu, file groups and commit views
 //   views/diff.js       opening a file in the centre tab, reading it, and drawing it
 //   views/pane-header.js  the header row above a pane
+//   views/branch.js       the Branch tab
 // git/reads.js reads from Git, git/model.js parses its output, views/ui.js holds every look
 // but the token colours: syntax.js colours a diff's code, and Better Files has the same file.
 import { View } from "gpui-kit";
@@ -17,6 +18,7 @@ import { gitMethods } from "./git/repository.js";
 import { sidebarMethods } from "./views/sidebar.js";
 import { diffMethods } from "./views/diff.js";
 import { paneHeaderMethods } from "./views/pane-header.js";
+import { branchMethods } from "./views/branch.js";
 
 const CONTEXT_POLL_MS = 300;
 const STATUS_POLL_MS = 10000;
@@ -55,7 +57,8 @@ class BetterChanges extends View {
     this.diffSpace = p.space;
     this.source = p.source;
     this.settings = DEFAULT_SETTINGS;
-    this.tab = localStorage.getItem("tab") === "commit" ? "commit" : "changes";
+    const savedTab = localStorage.getItem("tab");
+    this.tab = ["commit", "branch"].includes(savedTab) ? savedTab : "changes";
     this.view = localStorage.getItem("view") === "flat" ? "flat" : "tree";
     this.diffLayout =
       shared("better-changes.diff-layout") ??
@@ -70,6 +73,7 @@ class BetterChanges extends View {
     this.splitOffset = 0;
     this.diffToken = 0;
     this.resetCommits();
+    this.resetBranch();
     if (this.mode === "sidebar") this.initCommitBox(cx);
 
     if (checking()) return;
@@ -165,7 +169,7 @@ class BetterChanges extends View {
   // `better-changes.<command>`, for keys.
   command(command, cx) {
     if (command === "refresh") this.refreshAll(cx);
-    if (command === "changes" || command === "commit") this.setTab(command, cx);
+    if (["changes", "commit", "branch"].includes(command)) this.setTab(command, cx);
     if (command === "flat" || command === "tree") this.setView(command, cx);
     if (command === "inline" || command === "split") this.setDiffLayout(command, cx);
     if (command.startsWith("open:")) {
@@ -203,6 +207,13 @@ class BetterChanges extends View {
   }
 }
 
-Object.assign(BetterChanges.prototype, gitMethods, sidebarMethods, diffMethods, paneHeaderMethods);
+Object.assign(
+  BetterChanges.prototype,
+  gitMethods,
+  sidebarMethods,
+  diffMethods,
+  paneHeaderMethods,
+  branchMethods,
+);
 
 export default BetterChanges;

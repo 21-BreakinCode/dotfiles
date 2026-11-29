@@ -44,6 +44,7 @@ export const sidebarMethods = {
     this.tab = tab;
     localStorage.setItem("tab", tab);
     if (tab === "commit") this.loadCommits(cx);
+    if (tab === "branch") this.loadBranch(cx);
     cx.notify();
   },
 
@@ -75,13 +76,13 @@ export const sidebarMethods = {
     return Panel({ id: "better-changes" })
       .child(this.renderHeader())
       .child(this.renderWorktrees())
-      .child(
-        this.tab === "commit"
-          ? this.selectedCommit
-            ? this.renderCommit()
-            : this.renderHistory()
-          : this.renderChanges(),
-      );
+      .child(this.renderTab());
+  },
+
+  renderTab() {
+    if (this.tab === "branch") return this.renderBranch();
+    if (this.tab !== "commit") return this.renderChanges();
+    return this.selectedCommit ? this.renderCommit() : this.renderHistory();
   },
 
   renderHeader() {
@@ -111,6 +112,14 @@ export const sidebarMethods = {
               count: unpushed,
               active: this.tab === "commit",
               onClick: (cx) => this.setTab("commit", cx),
+            }),
+          )
+          .child(
+            HeaderTab({
+              id: "tab-branch",
+              label: "Branch",
+              active: this.tab === "branch",
+              onClick: (cx) => this.setTab("branch", cx),
             }),
           ),
       )
@@ -162,6 +171,7 @@ export const sidebarMethods = {
   refreshAll(cx) {
     this.refresh(cx);
     if (this.tab === "commit") this.loadCommits(cx);
+    if (this.tab === "branch") this.loadBranch(cx);
     if (this.refreshSpinning) return;
     this.refreshSpinning = true;
     cx.notify();
@@ -170,7 +180,7 @@ export const sidebarMethods = {
 
   // Git usually answers at once, so the icon always makes a full turn to be seen.
   stopSpinningWhenRead(cx) {
-    if (this.loading || this.commitsLoading) {
+    if (this.loading || this.commitsLoading || this.branchLoading) {
       cx.timer.after(SPIN_MS, (cx) => this.stopSpinningWhenRead(cx));
       return;
     }
