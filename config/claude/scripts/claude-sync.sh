@@ -13,6 +13,8 @@ MARKETPLACES=(
 	"AminBlg/SimpleEnglish"
 	# diagram
 	"cathrynlavery/diagram-design"
+	# html answers: our fork, kept on top of upstream by pulldot (tools/dotsync.sh)
+	"21-BreakinCode/answer-me-with-html"
 )
 
 PLUGINS=(
@@ -44,6 +46,14 @@ PLUGINS=(
 	"simple-english@simple-english"
 	# diagram
 	"diagram-design@diagram-design"
+	# html answers
+	"answer-me-with-html@answer-me-with-html"
+)
+
+# Marketplaces we install from our own fork under the original name (name|fork repo).
+# A Mac that registered the original repo gets it removed, so 'marketplace add' registers the fork.
+FORKED_MARKETPLACES=(
+	"answer-me-with-html|21-BreakinCode/answer-me-with-html"
 )
 
 # Plugins replaced by another one. reinstall uninstalls them if still present.
@@ -151,6 +161,17 @@ prompt_optional() {
 	[[ "$ans" =~ ^[yY]$ ]]
 }
 
+use_forked_marketplaces() {
+	local known="${CLAUDE_DIR}/plugins/known_marketplaces.json"
+	for entry in "${FORKED_MARKETPLACES[@]}"; do
+		local name="${entry%%|*}" repo="${entry#*|}" current
+		current=$(jq -r --arg name "$name" '.[$name].source.repo // empty' "$known" 2>/dev/null || true)
+		[[ -z "$current" || "$current" == "$repo" ]] && continue
+		echo "  ~ marketplace ${name}: ${current} -> ${repo}"
+		claude plugin marketplace remove "$name" 2>/dev/null || true
+	done
+}
+
 disable_user_scope_off_plugins() {
 	# Runs after every install or update pass, so a sync never turns these back on at user scope.
 	for plugin in "${USER_SCOPE_OFF_PLUGINS[@]}"; do
@@ -184,6 +205,7 @@ cmd_install() {
 	echo "Installing all Claude plugins..."
 	echo ""
 
+	use_forked_marketplaces
 	for mp in "${MARKETPLACES[@]}"; do
 		claude plugin marketplace add "$mp" 2>/dev/null || true
 	done
@@ -207,6 +229,8 @@ cmd_install() {
 cmd_reinstall() {
 	echo "Checking for plugin updates..."
 	echo ""
+
+	use_forked_marketplaces
 
 	# Ensure marketplaces are registered
 	echo "Refreshing ${#MARKETPLACES[@]} marketplaces..."
