@@ -16,7 +16,7 @@
     "cmd-[": "agent.prev",
     "cmd-shift-i": "mod.open:jump-waiting",
     "cmd-shift-l": "layout.switch",
-    "cmd-n": "space.new",
+    "cmd-n": {"command": "space.new", "args": {"folder": "/Users/william.hung"}},
     "cmd-k": "mod.open:fuzzy-picker",
     "cmd-shift-p": "mod.open:ctrl-palette",
     "cmd-,": "app.settings",
