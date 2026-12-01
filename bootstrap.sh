@@ -62,6 +62,15 @@ link "config/gitconfig"                   "~/.gitconfig"
 link "config/gitconfig-breakincode"       "~/.gitconfig-breakincode"
 link "config/gitignore_global"            "~/.gitignore_global"
 link "config/ssh-config"                  "~/.ssh/config"
+# answer-me-with-html reads ~/.answer-me-with-html/themes; link file by file so local themes stay.
+for am_theme in "$REPO_DIR"/config/answer-me-with-html/themes/*.json; do
+  link "config/answer-me-with-html/themes/$(basename "$am_theme")" "~/.answer-me-with-html/themes/$(basename "$am_theme")"
+done
+for stale in "$HOME"/.answer-me-with-html/themes/*.json; do
+  [[ -L "$stale" && ! -e "$stale" && "$(readlink "$stale")" == "$REPO_DIR/"* ]] || continue
+  rm "$stale"
+  echo "  removed stale link $stale"
+done
 
 # Claude Code rewrites ~/.claude/settings.json itself, so merge the synced keys
 # into it instead of linking it. Keys from the repo file win; the rest stay.
