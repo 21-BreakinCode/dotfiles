@@ -15,17 +15,16 @@ MARKETPLACES=(
 	"cathrynlavery/diagram-design"
 	# html answers: our fork, kept on top of upstream by pulldot (tools/dotsync.sh)
 	"21-BreakinCode/answer-me-with-html"
+	# task workflow
+	"21-BreakinCode/wStack"
 )
 
 PLUGINS=(
 	# official
 	"code-simplifier@claude-plugins-official"
-	"agent-sdk-dev@claude-plugins-official"
 	"hookify@claude-plugins-official"
 	"pr-review-toolkit@claude-plugins-official"
 	"context7@claude-plugins-official"
-	"plugin-dev@claude-plugins-official"
-	"skill-creator@claude-plugins-official"
 	"claude-code-setup@claude-plugins-official"
 	"superpowers@claude-plugins-official"
 	# official: lsp
@@ -48,6 +47,8 @@ PLUGINS=(
 	"diagram-design@diagram-design"
 	# html answers
 	"answer-me-with-html@answer-me-with-html"
+	# task workflow, with the settings band (needs answer-me-with-html, listed above)
+	"wstack@wstack"
 )
 
 # Marketplaces we install from our own fork under the original name (name|fork repo).
@@ -68,14 +69,14 @@ RETIRED_PLUGINS=(
 	"appier-jenkins@appier-cc-plugins" # merged into cs-ops 1.0.0
 	"idash-db@appier-cc-plugins"       # merged into cs-ops 1.0.0
 	"qa@appier-cc-plugins"             # renamed to cs-qa 1.0.0
+	"wstack-settings@wstack"           # merged into wstack 0.20.0
 )
 
-# Installed, but kept off at user scope. Projects turn them on where needed,
-# e.g. plugin-dev in 21-BreakinCode/cc-plugins (.claude/settings.json).
+# Kept off at user scope on every sync. The claude.ai account syncs these copies;
+# the marketplace copies in PLUGINS are the ones this script installs and updates.
 USER_SCOPE_OFF_PLUGINS=(
-	"plugin-dev@claude-plugins-official"
-	"skill-creator@claude-plugins-official"
-	"agent-sdk-dev@claude-plugins-official"
+	"diagram-design@synced"
+	"simple-english@synced"
 )
 
 # Optional marketplaces — prompted at install/reinstall time.
@@ -83,7 +84,7 @@ USER_SCOPE_OFF_PLUGINS=(
 #   CLAUDE_SYNC_APPIER=y claude-sync install
 OPTIONAL_MARKETPLACES=(
 	# key|github-repo|plugins (space-separated)
-	"appier-cc-plugins|william-hung-appier/appier-cc-plugins|cs-jira@appier-cc-plugins cs-ops@appier-cc-plugins cs-qa@appier-cc-plugins"
+	"appier-cc-plugins|william-hung-appier/appier-cc-plugins|cs-jira@appier-cc-plugins"
 	"cs-ads-insight|william-hung-appier/cs-ads-insight|cs-ads-insight@cs-ads-insight"
 )
 
