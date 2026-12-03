@@ -15,6 +15,6 @@
     "light": "gruvbox",
     "dark": "atom-one-dark"
   },
-  "ui_font": "Geist Mono",
+  "ui_font": "Geist",
   "font": "Hack Nerd Font Mono"
 }
