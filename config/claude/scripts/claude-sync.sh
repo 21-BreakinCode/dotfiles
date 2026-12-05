@@ -57,21 +57,6 @@ FORKED_MARKETPLACES=(
 	"answer-me-with-html|21-BreakinCode/answer-me-with-html"
 )
 
-# Plugins replaced by another one. reinstall uninstalls them if still present.
-RETIRED_PLUGINS=(
-	"note-visualizer@21-breakincode" # replaced by obsidian-kit
-	"obsidian@obsidian-skills"       # absorbed into obsidian-kit
-	"session-learner@21-breakincode" # merged into obsidian-kit 2.0.0
-	"hh@21-breakincode"              # merged into obsidian-kit 2.0.0
-	"simple-mandarin@21-breakincode" # merged into obsidian-kit 2.0.0
-	"uiux-optimizer@21-breakincode"  # removed, no replacement
-	"cs-k8s@appier-cc-plugins"         # merged into cs-ops 1.0.0
-	"appier-jenkins@appier-cc-plugins" # merged into cs-ops 1.0.0
-	"idash-db@appier-cc-plugins"       # merged into cs-ops 1.0.0
-	"qa@appier-cc-plugins"             # renamed to cs-qa 1.0.0
-	"wstack-settings@wstack"           # merged into wstack 0.20.0
-)
-
 # Kept off at user scope on every sync. The claude.ai account syncs these copies;
 # the marketplace copies in PLUGINS are the ones this script installs and updates.
 USER_SCOPE_OFF_PLUGINS=(
@@ -177,6 +162,42 @@ disable_user_scope_off_plugins() {
 	# Runs after every install or update pass, so a sync never turns these back on at user scope.
 	for plugin in "${USER_SCOPE_OFF_PLUGINS[@]}"; do
 		claude plugin disable "$plugin" --scope user 2>/dev/null || true
+	done
+}
+
+# Like 'brew bundle cleanup': a user-scope plugin that no list in this file names is not
+# wanted, so removing a line from PLUGINS removes the plugin on every computer at its next sync.
+# Project and local installs are per-repo choices and stay.
+cleanup_unlisted_plugins() {
+	local wanted_plugins=("${PLUGINS[@]}" "${USER_SCOPE_OFF_PLUGINS[@]}") entry optional_plugins
+	for entry in "${OPTIONAL_MARKETPLACES[@]}"; do
+		read -r -a optional_plugins <<<"${entry##*|}"
+		wanted_plugins+=("${optional_plugins[@]}")
+	done
+
+	local unlisted_plugins=() plugin_key
+	while IFS= read -r plugin_key; do
+		[[ "$plugin_key" == *@local ]] && continue
+		printf '%s\n' "${wanted_plugins[@]}" | grep -qxF "$plugin_key" && continue
+		unlisted_plugins+=("$plugin_key")
+	done < <(jq -r '.plugins | to_entries[] | select(any(.value[]; .scope == "user")) | .key' "$INSTALLED_JSON" 2>/dev/null)
+	[[ ${#unlisted_plugins[@]} -eq 0 ]] && return
+
+	echo "Installed at user scope but not listed in claude-sync.sh:"
+	printf '  %s\n' "${unlisted_plugins[@]}"
+	if [[ ! -t 0 ]]; then
+		echo "  No terminal to ask, so cleanup skipped."
+		return
+	fi
+	local answer
+	read -r -p "  Uninstall them? [y/N] " answer
+	[[ "$answer" =~ ^[yY]$ ]] || return
+	for plugin_key in "${unlisted_plugins[@]}"; do
+		if claude plugin uninstall "$plugin_key" --scope user &>/dev/null; then
+			echo "  - ${plugin_key}"
+		else
+			echo "  ! could not uninstall ${plugin_key}"
+		fi
 	done
 }
 
@@ -290,9 +311,7 @@ cmd_reinstall() {
 		fi
 	done
 
-	for retired in "${RETIRED_PLUGINS[@]}"; do
-		claude plugin uninstall "$retired" &>/dev/null && echo "  - ${retired} (retired)" || true
-	done
+	cleanup_unlisted_plugins
 
 	install_optional
 	echo "Turning off user-scope plugins..."
@@ -361,7 +380,7 @@ cmd_help() {
 	echo ""
 	echo "Commands:"
 	echo "  install     Install all plugins (idempotent)"
-	echo "  reinstall   Only reinstall plugins with source changes"
+	echo "  reinstall   Only reinstall plugins with source changes, then offer to uninstall unlisted ones"
 	echo "  update      Update all plugins via 'claude plugin update'"
 	echo "  remove      Remove a plugin (claude-sync remove <name>)"
 	echo "  help        Show this help"
