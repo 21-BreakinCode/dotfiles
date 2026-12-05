@@ -18,7 +18,7 @@ session_id="$(field .session_id)"
 override_file="$CACHE_DIR/override-$session_id"
 shown_file="$CACHE_DIR/shown-$session_id"
 
-# Sets repo_main, repo_name, is_protected, default_branch. Returns 1 outside a git repo.
+# Sets repo_main, repo_name, is_linked_worktree, is_protected, default_branch. Returns 1 outside a git repo.
 load_repo_state() {
   local git_dir common_dir branch
   { read -r git_dir; read -r common_dir; } < <(git -C "$cwd" rev-parse --path-format=absolute --git-dir --git-common-dir 2>/dev/null) || return 1
@@ -26,7 +26,8 @@ load_repo_state() {
   repo_main="${common_dir%/.git}"
   repo_name="$(basename "$repo_main")"
   is_protected=false
-  [[ "$git_dir" == "$common_dir" ]] || return 0
+  is_linked_worktree=false
+  [[ "$git_dir" == "$common_dir" ]] || { is_linked_worktree=true; return 0; }
   default_branch="$(find_default_branch)"
   branch="$(git -C "$cwd" symbolic-ref --short -q HEAD)" || return 0
   [[ "$branch" == "$default_branch" ]] && is_protected=true
@@ -87,6 +88,7 @@ run_prompt_mode() {
 run_tool_mode() {
   local tool_name target command
   local worktree_shape='(^|[;&|[:space:]])git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?worktree[[:space:]]+(add|remove)'
+  local new_branch_shape='(^|[;&|[:space:]])git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?(checkout[[:space:]]+-[bB]|switch[[:space:]]+(-[cC]|--create|--force-create))([[:space:]]|$)'
   local commit_shape='(^|[;&|[:space:]])git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?commit'
   tool_name="$(field .tool_name)"
   case "$tool_name" in
@@ -94,6 +96,12 @@ run_tool_mode() {
       command="$(field .tool_input.command)"
       if grep -Eq "$worktree_shape" <<<"$command"; then
         deny "Use \`wt new <branch>\` or EnterWorktree to create, ExitWorktree (action remove) for this session's worktree, \`wt prune\` for merged ones, or ask the person."
+        return
+      fi
+      if grep -Eq "$new_branch_shape" <<<"$command"; then
+        load_repo_state || return 0
+        [[ "$is_linked_worktree" == true ]] || return 0
+        deny "One worktree holds one branch: a branch made here has no wtBase, so \`wt prune\` never removes it. Start the new branch with \`wt new <branch>\` or EnterWorktree."
         return
       fi
       grep -Eq "$commit_shape" <<<"$command" || return 0

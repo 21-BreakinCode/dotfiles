@@ -452,6 +452,21 @@ test_guard_denies_git_worktree_add() {
   done
 }
 
+test_guard_denies_new_branch_in_worktree() {
+  local repo path reason command; repo="$(make_repo)"; path="$(make_worktree_dir "$repo" feat/x)"
+  for command in "git checkout -b feat/y" "git checkout -B feat/y" "git switch -c feat/y" "git switch --create feat/y" "git add -A && git -C . switch -C feat/y"; do
+    reason="$(guard_run tool "$(tool_json "$path" Bash command "$command")" | deny_reason)"
+    [[ "$reason" == *"wt new"* ]] || { echo "  not denied: [$command]" >&2; exit 1; }
+  done
+}
+
+test_guard_allows_branch_switch_in_worktree_and_new_branch_in_main_checkout() {
+  local repo path; repo="$(make_repo)"; path="$(make_worktree_dir "$repo" feat/x)"
+  assert_eq "" "$(guard_run tool "$(tool_json "$path" Bash command "git checkout main -- a.txt")")" "checkout file"
+  assert_eq "" "$(guard_run tool "$(tool_json "$path" Bash command "git switch feat/x")")" "switch existing"
+  assert_eq "" "$(guard_run tool "$(tool_json "$repo" Bash command "git checkout -b feat/y")")" "main checkout"
+}
+
 test_guard_denies_commit_on_main() {
   local repo; repo="$(make_repo)"
   [[ "$(guard_run tool "$(tool_json "$repo" Bash command "git add -A && git commit -m x")" | deny_reason)" == *EnterWorktree* ]] || exit 1

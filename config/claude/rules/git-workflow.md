@@ -28,3 +28,5 @@ When creating PRs:
 ## Worktrees
 
 Create and remove git worktrees only with `wt` (`wt new <branch>`, `wt prune`), never with `git worktree add`.
+
+One worktree holds one branch. Start each new branch with `wt new <branch>` or EnterWorktree, not `git checkout -b` inside a worktree. `scripts/worktree-guard.sh` enforces both.
