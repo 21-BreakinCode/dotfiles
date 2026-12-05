@@ -53,6 +53,16 @@ for stale in "$HOME"/.config/herdr-app/{layouts,mods,themes}/*; do
   echo "  removed stale link $stale"
 done
 link "config/skillshare/config.yaml"      "~/.config/skillshare/config.yaml"
+link "config/skillshare/skills"           "~/.config/skillshare/skills"
+# The ego app ships its ego-browser skill outside this repo; link it only where the app is installed.
+EGO_BROWSER_SKILL="$HOME/.local/share/ego/ego-skills"
+if [[ -e "$EGO_BROWSER_SKILL" ]]; then
+  for agent_skills_dir in "$HOME/.claude/skills" "$HOME/.agents/skills"; do
+    mkdir -p "$agent_skills_dir"
+    ln -sfn "$EGO_BROWSER_SKILL" "$agent_skills_dir/ego-browser"
+  done
+  echo "  linked ego-browser skill"
+fi
 link "config/claude/CLAUDE.md"            "~/.claude/CLAUDE.md"
 link "config/claude/rules"                "~/.claude/rules"
 link "config/claude/scripts"              "~/.claude/scripts"

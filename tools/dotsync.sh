@@ -154,7 +154,7 @@ pulldot() {
     _appier_git clone "$APPIER_CONFIG_URL" "$APPIER_CONFIG_DIR" || return 1
   fi
   "$APPIER_CONFIG_DIR/links.sh" apply || return 1
-  # links.sh linked the skillshare skills folder; sync puts each skill into ~/.claude/skills and ~/.agents/skills.
+  # links.sh linked the work skills; sync links the personal skills from dotfiles and keeps those external links.
   if command -v skillshare >/dev/null; then skillshare sync -g --no-tui; fi
 }
 
