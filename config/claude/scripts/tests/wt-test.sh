@@ -467,6 +467,23 @@ test_guard_allows_branch_switch_in_worktree_and_new_branch_in_main_checkout() {
   assert_eq "" "$(guard_run tool "$(tool_json "$repo" Bash command "git checkout -b feat/y")")" "main checkout"
 }
 
+test_guard_judges_git_c_target_repo() {
+  local repo path reason; repo="$(make_repo)"; path="$(make_worktree_dir "$repo" feat/x)"
+  assert_eq "" "$(guard_run tool "$(tool_json "$repo" Bash command "git -C $path commit -m x")")" "commit in -C worktree"
+  assert_eq "" "$(guard_run tool "$(tool_json "$repo" Bash command "git -C \"$path\" add -A && git -C \"$path\" commit -m x")")" "quoted -C"
+  assert_eq "" "$(guard_run tool "$(tool_json "$TEST_TMP" Bash command "git -C wt-feat/x commit -m x")")" "relative -C"
+  reason="$(guard_run tool "$(tool_json "$path" Bash command "git -C $repo commit -m x")" | deny_reason)"
+  [[ "$reason" == *EnterWorktree* ]] || { echo "  -C main checkout allowed: [$reason]" >&2; exit 1; }
+  reason="$(guard_run tool "$(tool_json "$repo" Bash command "git -C $path checkout -b feat/y")" | deny_reason)"
+  [[ "$reason" == *"wt new"* ]] || { echo "  -C worktree new branch allowed: [$reason]" >&2; exit 1; }
+}
+
+test_guard_keeps_session_repo_for_unexpanded_git_c() {
+  local repo reason; repo="$(make_repo)"
+  reason="$(guard_run tool "$(tool_json "$repo" Bash command "git -C \$W commit -m x")" | deny_reason)"
+  [[ "$reason" == *EnterWorktree* ]] || { echo "  unexpanded -C allowed: [$reason]" >&2; exit 1; }
+}
+
 test_guard_denies_commit_on_main() {
   local repo; repo="$(make_repo)"
   [[ "$(guard_run tool "$(tool_json "$repo" Bash command "git add -A && git commit -m x")" | deny_reason)" == *EnterWorktree* ]] || exit 1

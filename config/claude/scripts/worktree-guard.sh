@@ -50,6 +50,18 @@ canonical_path() {
   echo "$parent/$(basename "$target")"
 }
 
+# Prints the folder that the first git command matching $1 acts on: its -C path, resolved against cwd, or cwd.
+# shortcut: a -C path with $ or ` keeps cwd, because only the shell can expand it; parse assignments if that bites.
+git_target_dir() {
+  local dir
+  dir="$(grep -Eo "$1" <<<"$command" | head -1 | sed -nE 's/.*git[[:space:]]+-C[[:space:]]+([^[:space:]]+).*/\1/p')"
+  dir="${dir//\"/}"; dir="${dir//\'/}"
+  [[ -n "$dir" && "$dir" != *[\$\`]* ]] || { echo "$cwd"; return; }
+  [[ "$dir" == "~" || "$dir" == "~/"* ]] && dir="$HOME${dir:1}"
+  [[ "$dir" == /* ]] || dir="$cwd/$dir"
+  echo "$dir"
+}
+
 deny() {
   jq -nc --arg reason "$1" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$reason}}'
 }
@@ -99,12 +111,14 @@ run_tool_mode() {
         return
       fi
       if grep -Eq "$new_branch_shape" <<<"$command"; then
+        cwd="$(git_target_dir "$new_branch_shape")"
         load_repo_state || return 0
         [[ "$is_linked_worktree" == true ]] || return 0
         deny "One worktree holds one branch: a branch made here has no wtBase, so \`wt prune\` never removes it. Start the new branch with \`wt new <branch>\` or EnterWorktree."
         return
       fi
       grep -Eq "$commit_shape" <<<"$command" || return 0
+      cwd="$(git_target_dir "$commit_shape")"
       load_repo_state || return 0
       [[ "$is_protected" == true && ! -e "$override_file" ]] || return 0
       deny "You are on $default_branch in the main checkout of $repo_name. Call EnterWorktree first, then commit there. To work here anyway, the person can say \"!main\"." ;;
