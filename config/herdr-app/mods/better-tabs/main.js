@@ -9,7 +9,7 @@
 //   actions/names.js       tabs named after what runs in them
 // actions/ holds the logic with no drawing, views/ui.js the shared look.
 import { View } from "gpui-kit";
-import { shared, setShared, nextCommand, props, notify } from "herdr";
+import { shared, setShared, nextCommand, props, notify, run, home } from "herdr";
 import { loadSettings } from "./settings.js";
 import { buttons, execute } from "./actions/engine.js";
 import { panelMemoryMethods } from "./views/panel-memory.js";
@@ -88,6 +88,7 @@ class Tabs extends View {
   }
 
   command(command) {
+    if (command === "new-space-home") return run("space.new", { folder: home() });
     if (command === "overflow") return this.openActions(this.toolbar().overflow);
     if (!command.startsWith("button:")) return;
     const entry = this.entries().find((button) => button.id === command.slice(7));
