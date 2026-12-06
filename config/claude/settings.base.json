@@ -93,5 +93,9 @@
         ]
       }
     ]
+  },
+  "env": {
+    "PLANNOTATOR_INBOX_NOTES": "0",
+    "PLANNOTATOR_INBOX_CONNECT": "0"
   }
 }

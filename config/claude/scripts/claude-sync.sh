@@ -17,6 +17,8 @@ MARKETPLACES=(
 	"21-BreakinCode/answer-me-with-html"
 	# task workflow
 	"21-BreakinCode/wStack"
+	# review inbox: wStack asks its task questions there
+	"backnotprop/plannotator"
 )
 
 PLUGINS=(
@@ -49,6 +51,8 @@ PLUGINS=(
 	"answer-me-with-html@answer-me-with-html"
 	# task workflow, with the settings band (needs answer-me-with-html, listed above)
 	"wstack@wstack"
+	# review inbox for wStack asks (needs the plannotator program, see check_plannotator_cli)
+	"plannotator@plannotator"
 )
 
 # Marketplaces we install from our own fork under the original name (name|fork repo).
@@ -223,6 +227,14 @@ install_optional() {
 
 # ── Commands ─────────────────────────────────────────────────────
 
+# The plannotator plugin needs the plannotator program. Say so loudly instead of skipping in silence.
+check_plannotator_cli() {
+	command -v plannotator >/dev/null && return 0  # expected: probe; a missing program is reported on the next line
+	echo "WARNING: plannotator is not installed, so wStack asks fall back to typed answers."
+	echo "  Install it: curl -fsSL https://plannotator.ai/install.sh | bash -s -- --minimal"
+	echo "  Then turn the Inbox on once: plannotator inbox"
+}
+
 cmd_install() {
 	echo "Installing all Claude plugins..."
 	echo ""
@@ -243,6 +255,7 @@ cmd_install() {
 
 	install_optional
 	disable_user_scope_off_plugins
+	check_plannotator_cli
 
 	echo ""
 	echo "Done. ${installed} plugins processed."
