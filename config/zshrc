@@ -179,6 +179,9 @@ export PATH="$HOME/.local/bin:$PATH"
 # claude code patch 
 export CLAUDE_CODE_FORK_SUBAGENT=0
 
+# Appier pushdot config
+APPIER_CONFIG_DIR=~/Projects/Appier/william-hung-appier/claude-appier-config
+
 
 # gh CLI: use the personal GitHub account under ~/Projects/breakincode, the active gh account elsewhere.
 # Git itself picks the key by folder in gitconfig; gh has one active account, so set GH_TOKEN per folder.
