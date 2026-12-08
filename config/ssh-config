@@ -3,6 +3,13 @@
 # This won't be added again if you remove it.
 Include ~/.orbstack/ssh/config
 
+# The personal GitHub key. config/gitconfig sends git@github.com:21-BreakinCode/ URLs here.
+Host github-breakincode
+	HostName github.com
+	User git
+	IdentityFile ~/.ssh/github-breakin-code
+	IdentitiesOnly yes
+
 Host *
 	AddKeysToAgent yes
 	UseKeychain yes

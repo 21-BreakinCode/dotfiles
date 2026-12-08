@@ -7,6 +7,10 @@
 	path = ~/Projects/Appier/william-hung-appier/claude-appier-config/gitconfig-appier
 [includeIf "gitdir:~/Projects/breakincode/"]
 	path = ~/.gitconfig-breakincode
+[url "git@github-breakincode:21-BreakinCode/"]
+	# 21-BreakinCode repos use the personal key in every folder, so a clone outside ~/Projects/breakincode/
+	# (such as a Claude Code plugin install) can read the private ones. Every other repo keeps the default key.
+	insteadOf = git@github.com:21-BreakinCode/
 [credential "https://github.com"]
 	helper = 
 	helper = !/opt/homebrew/bin/gh auth git-credential
