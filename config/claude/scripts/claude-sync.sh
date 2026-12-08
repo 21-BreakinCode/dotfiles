@@ -195,6 +195,8 @@ remove_retired_marketplaces() {
 	local known="${CLAUDE_DIR}/plugins/known_marketplaces.json" name
 	copy_moved_plugin_settings
 	for name in "${RETIRED_MARKETPLACES[@]}"; do
+		# 'marketplace remove' keeps the downloaded copies, so delete them here.
+		rm -rf "${CLAUDE_DIR}/plugins/cache/${name}"
 		jq -e --arg name "$name" 'has($name)' "$known" >/dev/null 2>&1 || continue
 		echo "  - marketplace ${name} (retired)"
 		claude plugin marketplace remove "$name" 2>/dev/null || true
