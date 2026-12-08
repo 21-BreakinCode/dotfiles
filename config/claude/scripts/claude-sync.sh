@@ -91,6 +91,7 @@ OPTIONAL_MARKETPLACES=(
 CLAUDE_DIR="${HOME}/.claude"
 INSTALLED_JSON="${CLAUDE_DIR}/plugins/installed_plugins.json"
 MARKETPLACES_DIR="${CLAUDE_DIR}/plugins/marketplaces"
+MARKETPLACE_PULL_TIMEOUT_SECONDS=30
 LOCAL_PLUGINS_DIR="${CLAUDE_DIR}/plugins/local"
 
 # ── Helpers ──────────────────────────────────────────────────────
@@ -313,10 +314,17 @@ cmd_reinstall() {
 
 	# Pull latest from remote marketplace caches — 'marketplace add' doesn't fetch new commits.
 	# The 'local' marketplace is intentionally skipped — locally-developed plugins are never synced.
+	# A large repo (plannotator, ~476 MB) can download for minutes, so each pull gets a time limit.
+	local pull_time_limit=()
+	command -v timeout >/dev/null && pull_time_limit=(timeout "$MARKETPLACE_PULL_TIMEOUT_SECONDS")
 	for mp_dir in "${MARKETPLACES_DIR}"/*/; do
-		[ "$(basename "$mp_dir")" = "local" ] && continue
+		local mp_name
+		mp_name=$(basename "$mp_dir")
+		[ "$mp_name" = "local" ] && continue
 		[ -d "${mp_dir}.git" ] || continue
-		git -C "$mp_dir" pull --ff-only --quiet 2>/dev/null || true
+		echo "  pulling ${mp_name}..."
+		${pull_time_limit[@]+"${pull_time_limit[@]}"} git -C "$mp_dir" pull --ff-only --quiet 2>/dev/null \
+			|| echo "  ! ${mp_name}: pull failed or took over ${MARKETPLACE_PULL_TIMEOUT_SECONDS}s, kept the current copy"
 	done
 
 	local updated=0
