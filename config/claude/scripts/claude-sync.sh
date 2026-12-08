@@ -48,6 +48,7 @@ PLUGINS=(
 	"wstack@21-cc-plugins"
 	# review inbox for wStack asks (needs the plannotator program, see check_plannotator_cli)
 	"plannotator@plannotator"
+	"plannotator-run@plannotator"
 )
 
 # Marketplaces we install from our own fork under the original name (name|fork repo).
