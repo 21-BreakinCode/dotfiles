@@ -68,6 +68,7 @@ MOVED_PLUGINS=(
 RETIRED_MARKETPLACES=(
 	"21-breakincode" # renamed to 21-cc-plugins
 	"wstack"         # wStack is listed in 21-cc-plugins
+	"alexgreensh-token-optimizer" # dropped from MARKETPLACES in bbc1666 (2026-09-28)
 )
 
 # Kept off at user scope on every sync. The claude.ai account syncs these copies;
