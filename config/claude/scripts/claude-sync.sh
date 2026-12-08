@@ -15,8 +15,6 @@ MARKETPLACES=(
 	"cathrynlavery/diagram-design"
 	# html answers: our fork, kept on top of upstream by pulldot (tools/dotsync.sh)
 	"21-BreakinCode/answer-me-with-html"
-	# task workflow
-	"21-BreakinCode/wStack"
 	# review inbox: wStack asks its task questions there
 	"backnotprop/plannotator"
 )
@@ -35,9 +33,9 @@ PLUGINS=(
 	"gopls-lsp@claude-plugins-official"
 	# official: superpowers
 	# workflow (21-BreakinCode)
-	"autoresearch@21-breakincode"
-	"code-reviewer@21-breakincode"
-	"obsidian-kit@21-breakincode"
+	"autoresearch@21-cc-plugins"
+	"code-reviewer@21-cc-plugins"
+	"obsidian-kit@21-cc-plugins"
 	# token optimization
 	"ponytail@ponytail"
 	# language
@@ -47,7 +45,7 @@ PLUGINS=(
 	# html answers
 	"answer-me-with-html@answer-me-with-html"
 	# task workflow, with the settings band (needs answer-me-with-html, listed above)
-	"wstack@wstack"
+	"wstack@21-cc-plugins"
 	# review inbox for wStack asks (needs the plannotator program, see check_plannotator_cli)
 	"plannotator@plannotator"
 )
@@ -56,6 +54,20 @@ PLUGINS=(
 # A Mac that registered the original repo gets it removed, so 'marketplace add' registers the fork.
 FORKED_MARKETPLACES=(
 	"answer-me-with-html|21-BreakinCode/answer-me-with-html"
+)
+
+# Plugins that moved to another marketplace (old key|new key). A sync copies each one's
+# settings (pluginConfigs) to the new key, then removes the retired marketplaces below,
+# which also uninstalls the old copies. The install pass then installs the new keys.
+MOVED_PLUGINS=(
+	"autoresearch@21-breakincode|autoresearch@21-cc-plugins"
+	"code-reviewer@21-breakincode|code-reviewer@21-cc-plugins"
+	"obsidian-kit@21-breakincode|obsidian-kit@21-cc-plugins"
+	"wstack@wstack|wstack@21-cc-plugins"
+)
+RETIRED_MARKETPLACES=(
+	"21-breakincode" # renamed to 21-cc-plugins
+	"wstack"         # wStack is listed in 21-cc-plugins
 )
 
 # Kept off at user scope on every sync. The claude.ai account syncs these copies;
@@ -122,6 +134,10 @@ get_expected_version() {
 		source_path=$(jq -r 'if (.source | type) == "string" then .source else empty end' <<<"$entry")
 		[[ -n "$source_path" ]] && version=$(jq -r '.version // empty' "${marketplace_dir}/${source_path}/.claude-plugin/plugin.json" 2>/dev/null)
 	fi
+	# The 21-cc-plugins hub keeps a snapshot of each plugin it lists from another repository.
+	if [[ -z "$version" ]]; then
+		version=$(jq -r '.version // empty' "${marketplace_dir}/external/${plugin_name}/.claude-plugin/plugin.json" 2>/dev/null)
+	fi
 	if [[ -z "$version" ]]; then
 		version=$(jq -r 'if (.source | type) == "object" then (.source.sha // empty) else empty end' <<<"$entry")
 		[[ -n "$version" ]] && { echo "sha:${version}"; return; }
@@ -155,6 +171,29 @@ use_forked_marketplaces() {
 		current=$(jq -r --arg name "$name" '.[$name].source.repo // empty' "$known" 2>/dev/null || true)
 		[[ -z "$current" || "$current" == "$repo" ]] && continue
 		echo "  ~ marketplace ${name}: ${current} -> ${repo}"
+		claude plugin marketplace remove "$name" 2>/dev/null || true
+	done
+}
+
+copy_moved_plugin_settings() {
+	local settings="${CLAUDE_DIR}/settings.json" entry old_key new_key updated
+	[[ -f "$settings" ]] || return 0
+	for entry in "${MOVED_PLUGINS[@]}"; do
+		old_key="${entry%%|*}" new_key="${entry#*|}"
+		jq -e --arg old "$old_key" --arg new "$new_key" \
+			'(.pluginConfigs[$old] != null) and (.pluginConfigs[$new] == null)' "$settings" >/dev/null 2>&1 || continue
+		updated=$(jq --arg old "$old_key" --arg new "$new_key" '.pluginConfigs[$new] = .pluginConfigs[$old]' "$settings") || return 1
+		printf '%s\n' "$updated" >"${settings}.tmp" && mv "${settings}.tmp" "$settings"
+		echo "  ~ settings of ${old_key} -> ${new_key}"
+	done
+}
+
+remove_retired_marketplaces() {
+	local known="${CLAUDE_DIR}/plugins/known_marketplaces.json" name
+	copy_moved_plugin_settings
+	for name in "${RETIRED_MARKETPLACES[@]}"; do
+		jq -e --arg name "$name" 'has($name)' "$known" >/dev/null 2>&1 || continue
+		echo "  - marketplace ${name} (retired)"
 		claude plugin marketplace remove "$name" 2>/dev/null || true
 	done
 }
@@ -237,6 +276,7 @@ cmd_install() {
 	echo ""
 
 	use_forked_marketplaces
+	remove_retired_marketplaces
 	for mp in "${MARKETPLACES[@]}"; do
 		claude plugin marketplace add "$mp" 2>/dev/null || true
 	done
@@ -263,6 +303,7 @@ cmd_reinstall() {
 	echo ""
 
 	use_forked_marketplaces
+	remove_retired_marketplaces
 
 	# Ensure marketplaces are registered
 	echo "Refreshing ${#MARKETPLACES[@]} marketplaces..."
@@ -411,4 +452,7 @@ main() {
 	esac
 }
 
-main "$@"
+# Sourced by tests/claude-sync-test.sh, which calls the helpers without running a command.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+	main "$@"
+fi
