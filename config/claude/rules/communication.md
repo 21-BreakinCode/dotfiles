@@ -71,7 +71,7 @@ counts, versions, or measurements for both sides.
 
 ## Style plugin precedence in chat replies
 
-adhd-review sets the reply shape and the bold `FACT:`/`ASSUME:` tags. Both win
+`rules/reply-shape.md` sets the reply shape and the bold `FACT:`/`ASSUME:` tags. Both win
 over the simple-english reply-shape rule (no headers, bullets, bold, tables).
 Keep the simple-english sentence rules.
 

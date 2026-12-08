@@ -37,9 +37,6 @@ PLUGINS=(
 	# workflow (21-BreakinCode)
 	"autoresearch@21-breakincode"
 	"code-reviewer@21-breakincode"
-	"adhd-review@21-breakincode"
-	"receipts@21-breakincode"
-	"humanize@21-breakincode"
 	"obsidian-kit@21-breakincode"
 	# token optimization
 	"ponytail@ponytail"

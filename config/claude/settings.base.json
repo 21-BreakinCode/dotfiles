@@ -92,6 +92,17 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/scripts/require-ask-picker.py",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "env": {
