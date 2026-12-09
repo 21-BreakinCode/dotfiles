@@ -30,81 +30,6 @@ _appier_pull() {
   fi
 }
 
-# answer-me-with-html comes from our fork: upstream plus the word-level diff patch (upstream issue
-# QingYunA/answer-me-with-html#475). pulldot merges upstream into the fork before claude-sync installs it.
-# Once #475 ships upstream, delete this block and point claude-sync.sh back at QingYunA/answer-me-with-html.
-AMHTML_FORK_DIR="$HOME/Projects/breakincode/answer-me-with-html"
-AMHTML_FORK_URL="https://github.com/21-BreakinCode/answer-me-with-html.git"
-AMHTML_UPSTREAM_URL="https://github.com/QingYunA/answer-me-with-html.git"
-AMHTML_BUNDLE="skills/answer-me-with-html/scripts/am.mjs"
-
-_breakincode_git() {
-  git -c credential.helper= \
-      -c credential.helper='!f() { echo username=x-access-token; echo "password=$(gh auth token -u 21-BreakinCode)"; }; f' \
-      "$@"
-}
-
-_amhtml_fix_prompt() {
-  echo "  ! answer-me-with-html fork: $1. pulldot stopped before bootstrap."
-  echo "    Paste this into Claude Code, then run pulldot again:"
-  cat <<EOF
-    ----
-    In $AMHTML_FORK_DIR (branch main), merge upstream/main ($AMHTML_UPSTREAM_URL) into our fork.
-    Why the fork exists: it is upstream plus our word-level diff patch for \`\`\`diff blocks (src/word-diff.js,
-    src/diff.js, src/code.js, src/themes/diff.css, and Copy reading data-copy in src/runtime/page.js).
-    Upstream issue: QingYunA/answer-me-with-html#475.
-    Keep every upstream change and keep the patch working. $AMHTML_BUNDLE is generated: never merge it
-    by hand, run npm run build. Run npm test, commit, and push to origin main as 21-BreakinCode.
-    If #475 already shipped upstream, drop the fork instead: remove the AMHTML block in tools/dotsync.sh
-    and point config/claude/scripts/claude-sync.sh back at QingYunA/answer-me-with-html.
-    ----
-EOF
-}
-
-# Merge upstream into the fork, rebuild the bundle, test the patch, push. Returns 1 with a fix prompt on any failure.
-_amhtml_fork_sync() {
-  if [[ ! -d "$AMHTML_FORK_DIR/.git" ]]; then
-    _breakincode_git clone -q "$AMHTML_FORK_URL" "$AMHTML_FORK_DIR" || return 1
-    git -C "$AMHTML_FORK_DIR" remote add upstream "$AMHTML_UPSTREAM_URL" || return 1
-  fi
-  (
-    cd "$AMHTML_FORK_DIR" || return 1
-    if [[ -n "$(git status --porcelain)" ]]; then
-      _amhtml_fix_prompt "$AMHTML_FORK_DIR has uncommitted changes"
-      return 1
-    fi
-    git switch -q main && _breakincode_git pull -q --ff-only origin main && git fetch -q upstream || {
-      _amhtml_fix_prompt "could not update main from the fork or fetch upstream"
-      return 1
-    }
-    if git merge-base --is-ancestor upstream/main HEAD; then
-      echo "answer-me-with-html fork: up to date with upstream."
-      return 0
-    fi
-    echo "answer-me-with-html fork: merging upstream..."
-    if ! git merge -q --no-edit upstream/main; then
-      # The bundle always conflicts; take upstream's copy and rebuild it below.
-      git checkout -q --theirs "$AMHTML_BUNDLE" 2>/dev/null && git add "$AMHTML_BUNDLE"
-      local conflicted
-      conflicted="$(git diff --name-only --diff-filter=U)"
-      if [[ -n "$conflicted" ]]; then
-        git merge --abort
-        _amhtml_fix_prompt "merge conflict in ${conflicted//$'\n'/, }"
-        return 1
-      fi
-      git commit -q --no-edit || return 1
-    fi
-    if ! { npm ci --silent && npm run build --silent && node --test test/diff.test.js test/code.test.js >/dev/null; }; then
-      git reset -q --hard ORIG_HEAD
-      _amhtml_fix_prompt "the build or the diff tests failed after the merge"
-      return 1
-    fi
-    git add "$AMHTML_BUNDLE"
-    git diff --cached --quiet || git commit -q -m "build: rebuild am.mjs after upstream merge"
-    _breakincode_git push -q origin main
-  )
-}
-
 pushdot() {
   local dotfiles_status=0
   (
@@ -137,7 +62,7 @@ pushdot() {
 pulldot() {
   (
     cd "${DOTFILES_REPO:-$HOME/Projects/breakincode/dotfiles}" || return 1
-    git pull && _amhtml_fork_sync && ./bootstrap.sh
+    git pull && ./bootstrap.sh
   ) || return 1
 
   local answer
