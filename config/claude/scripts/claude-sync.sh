@@ -81,7 +81,7 @@ USER_SCOPE_OFF_PLUGINS=(
 
 # Optional marketplaces — prompted at install/reinstall time.
 # To skip the prompt non-interactively, set env vars to `y` or `n`, e.g.
-#   CLAUDE_SYNC_APPIER=y claude-sync install
+#   CLAUDE_SYNC_APPIER_CC_PLUGINS=y claude-sync install
 OPTIONAL_MARKETPLACES=(
 	# key|github-repo|plugins (space-separated)
 	"appier-cc-plugins|william-hung-appier/appier-cc-plugins|cs-jira@appier-cc-plugins cs-qa@appier-cc-plugins cs-ops@appier-cc-plugins"
