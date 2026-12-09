@@ -13,8 +13,8 @@ MARKETPLACES=(
 	"AminBlg/SimpleEnglish"
 	# diagram
 	"cathrynlavery/diagram-design"
-	# html answers: our fork, kept on top of upstream by pulldot (tools/dotsync.sh)
-	"21-BreakinCode/answer-me-with-html"
+	# html answers
+	"QingYunA/answer-me-with-html"
 	# review inbox: wStack asks its task questions there
 	"backnotprop/plannotator"
 )
@@ -51,10 +51,10 @@ PLUGINS=(
 	"plannotator-run@plannotator"
 )
 
-# Marketplaces we install from our own fork under the original name (name|fork repo).
-# A Mac that registered the original repo gets it removed, so 'marketplace add' registers the fork.
+# Marketplaces whose source repo changed under the same name (name|repo).
+# A Mac that registered another repo gets it removed, so 'marketplace add' registers this one.
 FORKED_MARKETPLACES=(
-	"answer-me-with-html|21-BreakinCode/answer-me-with-html"
+	"answer-me-with-html|QingYunA/answer-me-with-html" # the 21-BreakinCode fork is retired
 )
 
 # Plugins that moved to another marketplace (old key|new key). A sync copies each one's
