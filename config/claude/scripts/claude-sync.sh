@@ -84,7 +84,7 @@ USER_SCOPE_OFF_PLUGINS=(
 #   CLAUDE_SYNC_APPIER=y claude-sync install
 OPTIONAL_MARKETPLACES=(
 	# key|github-repo|plugins (space-separated)
-	"appier-cc-plugins|william-hung-appier/appier-cc-plugins|cs-jira@appier-cc-plugins"
+	"appier-cc-plugins|william-hung-appier/appier-cc-plugins|cs-jira@appier-cc-plugins cs-qa@appier-cc-plugins cs-ops@appier-cc-plugins"
 	"cs-ads-insight|william-hung-appier/cs-ads-insight|cs-ads-insight@cs-ads-insight"
 )
 
