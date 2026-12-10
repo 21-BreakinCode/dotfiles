@@ -83,7 +83,6 @@ export EDITOR='nvim'
 # For not syncing vscode extension in brewfile
 # export HOMEBREW_BUNDLE_DUMP_NO_VSCODE=1
 export TERM=xterm-256color
-export HERDR_ENV=1
 
 export ICLOUD_PATH="${HOME}/Library/Mobile\ Documents/com\~apple\~CloudDocs"
 export CUSTOM_ENV_PATH="${HOME}/.zsh-custom/env.zsh"
