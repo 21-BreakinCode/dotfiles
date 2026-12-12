@@ -1,5 +1,0 @@
-{
-  "place": "none",
-  "title": "Agent next (skip offline machines)",
-  "overlay": { "kind": "popup", "width": 0, "height": 0, "frame": "none" }
-}
