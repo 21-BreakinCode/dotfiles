@@ -2,7 +2,8 @@
 // each space's tabs and agents under it, and Agents. With `combined: false` in the settings: the
 // two lists one above the other, as two blocks of this mod would draw them.
 import { v_flex, h_flex } from "gpui-base";
-import { focused, theme, setAgentOrder } from "herdr";
+import { focused, theme } from "herdr";
+import { publishAgentOrder } from "./agent-cycle.js";
 import { Spaces } from "./spaces.js";
 import { Agents } from "./agents.js";
 import { TEXT, Badge, Rail } from "./ui.js";
@@ -103,7 +104,7 @@ export class Lists {
       focusedSpaces.has(w.id) || w.tabs.some((tab) => tab.id === shownTab && !hasAgentTab.has(tab.id));
     const frame = this.spaces.createFrame({ sp: view.sp, ps: view.allPanes });
     const body = this.spaces.body(t, false, frame);
-    setAgentOrder(order);
+    publishAgentOrder(order);
     return root.child(body);
   }
 

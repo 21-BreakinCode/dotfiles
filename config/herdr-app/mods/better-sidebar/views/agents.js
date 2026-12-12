@@ -13,11 +13,12 @@ import {
   theme,
   shared,
   setShared,
-  setAgentOrder,
+  nextCommand,
   window,
   layout,
 } from "herdr";
 import { findNode } from "./find-node.js";
+import { publishAgentOrder, focusReachableAgent } from "./agent-cycle.js";
 import { loadSettings } from "../settings.js";
 import { DEFAULT_SETTINGS } from "../defaults.js";
 import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption } from "./ui.js";
@@ -184,6 +185,13 @@ export class Agents {
     this.migratingPins = new Set();
     this.nameBy = DEFAULT_SETTINGS.agent_name;
     cx.timer.every(30000, (cx) => cx.notify());
+    const STEP_BY_COMMAND = { "agent-next": 1, "agent-prev": -1 };
+    cx.spawn(async () => {
+      for (;;) {
+        const step = STEP_BY_COMMAND[await nextCommand()];
+        if (step) focusReachableAgent(step);
+      }
+    });
     // The spaces view reports problems with the settings; this one only needs the name.
     cx.spawn(async (cx) => {
       const { settings } = await loadSettings("better-sidebar", DEFAULT_SETTINGS);
@@ -407,7 +415,7 @@ export class Agents {
   render(opts = {}) {
     const t = theme();
     const view = opts.view ?? this.readView();
-    setAgentOrder(view.list.map((a) => a.address));
+    publishAgentOrder(view.list.map((a) => a.address));
     const rows = view.collapsed
       ? view.list.flatMap((a, i) => this.agentWithSubs(a, i, view, t))
       : view.groups.flatMap((group, index) => this.groupRows(group, index, view, t));
