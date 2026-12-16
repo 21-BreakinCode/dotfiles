@@ -4,6 +4,26 @@
     "command": "~/.claude/scripts/statusline.sh",
     "padding": 0
   },
+  "autoCompactWindow": 250000,
+  "bashOutputMaxChars": 12000,
+  "skillOverrides": {
+    "claude-api": "name-only",
+    "anthropic-skills:android-widget-builder": "name-only",
+    "anthropic-skills:built-in-browser": "name-only",
+    "anthropic-skills:chrome-browser": "name-only",
+    "anthropic-skills:deep-research": "name-only",
+    "anthropic-skills:docs": "name-only",
+    "anthropic-skills:docx": "name-only",
+    "anthropic-skills:google-workspace": "name-only",
+    "anthropic-skills:import-memory": "name-only",
+    "anthropic-skills:iphone-widget-builder": "name-only",
+    "anthropic-skills:morning": "name-only",
+    "anthropic-skills:pdf": "name-only",
+    "anthropic-skills:pptx": "name-only",
+    "anthropic-skills:xlsx": "name-only",
+    "steward": "user-invocable-only",
+    "ship-local": "user-invocable-only"
+  },
   "hooks": {
     "SessionStart": [
       {

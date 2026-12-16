@@ -104,8 +104,14 @@ The command does not install packages from `config/Brewfile`. Run `pullbrewfile`
 
 Claude Code writes to `~/.claude/settings.json` itself, so this repo does not link it.
 `bootstrap.sh` merges `config/claude/settings.base.json` into it with `jq` instead.
-Keys from the repo file win, and every other key stays. The repo file holds only the
-`statusLine` key, which runs `~/.claude/scripts/statusline.sh`.
+Keys from the repo file win, and every other key stays. The repo file holds these keys:
+
+- `statusLine` runs `~/.claude/scripts/statusline.sh`.
+- `autoCompactWindow` sets the compaction window to 250000 tokens. A window that `/autocompact` saves for one model, under `modelSettings`, wins over it.
+- `bashOutputMaxChars` sets 12000 characters. Claude Code saves longer Bash output to a file, and Claude gets a preview and the file path.
+- `skillOverrides` lists 14 skills by name only and hides `steward` and `ship-local` from Claude. You can still type each one.
+- `hooks` runs the worktree and session hooks.
+- `env` sets the Plannotator and simple-english variables.
 
 ## Appier Claude files
 

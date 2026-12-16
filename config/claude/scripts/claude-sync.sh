@@ -72,11 +72,16 @@ RETIRED_MARKETPLACES=(
 	"alexgreensh-token-optimizer" # dropped from MARKETPLACES in bbc1666 (2026-09-28)
 )
 
-# Kept off at user scope on every sync. The claude.ai account syncs these copies;
-# the marketplace copies in PLUGINS are the ones this script installs and updates.
+# Kept off at user scope on every sync, still installed. The @synced keys are the
+# claude.ai copies of plugins that PLUGINS installs from a marketplace. The official
+# plugins had no use in 30 days and add their agent and skill listings to every call.
 USER_SCOPE_OFF_PLUGINS=(
 	"diagram-design@synced"
 	"simple-english@synced"
+	"pr-review-toolkit@claude-plugins-official"
+	"code-simplifier@claude-plugins-official"
+	"claude-code-setup@claude-plugins-official"
+	"context7@claude-plugins-official"
 )
 
 # Optional marketplaces — prompted at install/reinstall time.
