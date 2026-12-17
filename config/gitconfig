@@ -17,3 +17,10 @@
 [credential "https://gist.github.com"]
 	helper = 
 	helper = !/opt/homebrew/bin/gh auth git-credential
+[safe]
+	directory = /Users/william.hung/Projects/worktrees/image-center-2/william.hung-CR-3098-confluence-doc-sync
+	directory = /Users/william.hung/Projects/worktrees/image-center-2/william.hung-CR-3098-confluence-doc-sync
+	directory = /Users/william.hung/Projects/worktrees/image-center-2/william.hung-CR-3098-confluence-doc-sync
+	directory = /Users/william.hung/Projects/worktrees/image-center-2/william.hung-CR-3098-confluence-doc-sync
+	directory = /Users/william.hung/Projects/worktrees/image-center-2/william.hung-CR-3098-confluence-doc-sync
+	directory = /Users/william.hung/Projects/worktrees/video-center-2/william.hung-CR-3098-publish-docs-to-confluence
