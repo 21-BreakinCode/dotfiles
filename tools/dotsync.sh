@@ -6,9 +6,13 @@ DOTFILES_REPO="$HOME/Projects/breakincode/dotfiles"
 
 # The Appier Claude config lives in a private work repo, never in this public one.
 # Its links.sh records and restores the links into ~/.claude and the Appier projects.
-APPIER_CONFIG_DIR="$HOME/Projects/Appier/william-hung-appier/claude-appier-config"
-APPIER_CONFIG_URL="https://github.com/william-hung-appier/claude-appier-config.git"
-APPIER_GH_ACCOUNT="william-hung-appier"
+# pushdot and pulldot call this function first. Claude Code's shell snapshot keeps
+# functions but drops plain variables, so top-level variables are empty in `!pulldot`.
+set_appier_config_vars() {
+  APPIER_CONFIG_DIR="$HOME/Projects/Appier/william-hung-appier/claude-appier-config"
+  APPIER_CONFIG_URL="https://github.com/william-hung-appier/claude-appier-config.git"
+  APPIER_GH_ACCOUNT="william-hung-appier"
+}
 
 # git with the work account's token, the same way pushdot uses 21-BreakinCode's.
 appier_git_with_work_token() {
@@ -31,6 +35,7 @@ appier_pull_keeping_edits() {
 }
 
 pushdot() {
+  set_appier_config_vars
   local dotfiles_status=0
   (
     cd "${DOTFILES_REPO:-$HOME/Projects/breakincode/dotfiles}" || return 1
@@ -60,6 +65,7 @@ pushdot() {
 }
 
 pulldot() {
+  set_appier_config_vars
   (
     cd "${DOTFILES_REPO:-$HOME/Projects/breakincode/dotfiles}" || return 1
     git pull && ./bootstrap.sh
