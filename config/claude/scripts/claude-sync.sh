@@ -7,8 +7,6 @@ set -euo pipefail
 MARKETPLACES=(
 	"anthropics/claude-plugins-official"
 	"21-BreakinCode/cc-plugins"
-	# token optimization
-	"DietrichGebert/ponytail"
 	# language
 	"AminBlg/SimpleEnglish"
 	# diagram
@@ -36,8 +34,6 @@ PLUGINS=(
 	"autoresearch@21-cc-plugins"
 	"code-reviewer@21-cc-plugins"
 	"obsidian-kit@21-cc-plugins"
-	# token optimization
-	"ponytail@ponytail"
 	# language
 	"simple-english@simple-english"
 	# diagram
@@ -70,6 +66,7 @@ RETIRED_MARKETPLACES=(
 	"21-breakincode" # renamed to 21-cc-plugins
 	"wstack"         # wStack is listed in 21-cc-plugins
 	"alexgreensh-token-optimizer" # dropped from MARKETPLACES in bbc1666 (2026-09-28)
+	"ponytail"                    # dropped from MARKETPLACES and PLUGINS (2026-12-20)
 )
 
 # Kept off at user scope on every sync, still installed. The @synced keys are the
