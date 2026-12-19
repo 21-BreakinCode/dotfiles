@@ -150,7 +150,6 @@ mas "Xnip", id: 1221250572
 mas "iMovie", id: 408981434
 vscode "42crunch.vscode-openapi"
 vscode "alefragnani.project-manager"
-vscode "alexgreensh.token-optimizer-statusline"
 vscode "alexkrechik.cucumberautocomplete"
 vscode "anthropic.claude-code"
 vscode "arturock.gitstash"
