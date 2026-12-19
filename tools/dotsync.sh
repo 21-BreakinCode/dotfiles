@@ -11,7 +11,7 @@ APPIER_CONFIG_URL="https://github.com/william-hung-appier/claude-appier-config.g
 APPIER_GH_ACCOUNT="william-hung-appier"
 
 # git with the work account's token, the same way pushdot uses 21-BreakinCode's.
-_appier_git() {
+appier_git_with_work_token() {
   git -c credential.helper= \
       -c credential.helper="!f() { echo username=x-access-token; echo \"password=\$(gh auth token -u $APPIER_GH_ACCOUNT)\"; }; f" \
       "$@"
@@ -19,9 +19,9 @@ _appier_git() {
 
 # Pull the Appier config and keep live edits. Stop when they conflict with the remote,
 # so a file with conflict markers never reaches the projects or the next push.
-_appier_pull() {
+appier_pull_keeping_edits() {
   if [[ -z "$(git -C "$APPIER_CONFIG_DIR" ls-files -u)" ]]; then
-    _appier_git -C "$APPIER_CONFIG_DIR" pull --rebase --autostash || return 1
+    appier_git_with_work_token -C "$APPIER_CONFIG_DIR" pull --rebase --autostash || return 1
   fi
   if [[ -n "$(git -C "$APPIER_CONFIG_DIR" ls-files -u)" ]]; then
     echo "  ! Your local edits conflict with the remote in $APPIER_CONFIG_DIR."
@@ -50,11 +50,11 @@ pushdot() {
   echo "Appier Claude config:"
   (
     cd "$APPIER_CONFIG_DIR" || return 1
-    _appier_pull || return 1
+    appier_pull_keeping_edits || return 1
     ./links.sh scan || return 1
     git add -A
     git diff --cached --quiet || git commit -m "sync: $(date +%F)" || return 1
-    _appier_git push
+    appier_git_with_work_token push
   ) || return $?
   return $dotfiles_status
 }
@@ -74,9 +74,9 @@ pulldot() {
     return 1
   fi
   if [[ -d "$APPIER_CONFIG_DIR/.git" ]]; then
-    _appier_pull || return 1
+    appier_pull_keeping_edits || return 1
   else
-    _appier_git clone "$APPIER_CONFIG_URL" "$APPIER_CONFIG_DIR" || return 1
+    appier_git_with_work_token clone "$APPIER_CONFIG_URL" "$APPIER_CONFIG_DIR" || return 1
   fi
   "$APPIER_CONFIG_DIR/links.sh" apply || return 1
   # links.sh linked the work skills; sync links the personal skills from dotfiles and keeps those external links.
@@ -87,7 +87,7 @@ pulldot() {
 # that lacks an app never removes it. To stop syncing a package, delete its line by hand.
 # Dumped entries win on the same type and name. `go "cmd/..."` lines are mise's own go
 # binaries, not packages. Taps sort first, because formulae need their tap installed.
-_merge_brewfile() {
+merge_installed_packages_into_brewfile() {
   local dumped_brewfile merged_brewfile
   dumped_brewfile="$(mktemp)" merged_brewfile="$(mktemp)"
   brew bundle dump --file="$dumped_brewfile" --force --no-describe \
@@ -109,7 +109,7 @@ _merge_brewfile() {
 pushbrewfile() {
   (
     cd "${DOTFILES_REPO:-$HOME/Projects/breakincode/dotfiles}" || return 1
-    _merge_brewfile || return 1
+    merge_installed_packages_into_brewfile || return 1
     git add -A
     git commit -m "sync: Brewfile $(date +%F)" || echo "Nothing to commit."
 
