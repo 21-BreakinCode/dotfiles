@@ -67,6 +67,8 @@ Removed on 2026-12-20. This repository never installed Hermes Agent, so no sync 
 
 5. If `~/.hermes/.env` or `~/.hermes/auth.json` held API keys or bot tokens, revoke them at each provider. Deleting the files does not revoke them.
 
+6. Let Obsidian Sync finish on the Mac. Then make sure that the Service Mapping table in the LifeOS note `01Project/BreakinCode/handover_handler__initiation.md` has no `hermes-agent` row. If the row is there, delete it. wStack's `contract-path.sh` reads that table to find the contract folder of a repository. The same sync also deletes `01Project/BreakinCode/Services/hermes-agent/` and the archived task `Workflow/Tasks/_archive/2026-W50/2026-12-10-hermes-service-contract/`.
+
 ## Make sure that nothing is left
 
 Run these commands after the steps above. On a clean Mac, each command prints nothing.
@@ -76,6 +78,7 @@ claude plugin marketplace list | grep -i -E 'ponytail|token-optimizer'
 launchctl list | grep -i token-optimizer
 code --list-extensions | grep -i token-optimizer
 ls -d ~/.hermes /Applications/Hermes.app ~/.config/ponytail ~/.claude/token-optimizer 2>/dev/null
+grep -n 'hermes-agent' ~/Projects/LifeOS/01Project/BreakinCode/handover_handler__initiation.md 2>/dev/null
 ```
 
 When you remove another tool, add a section to this file with the date, the commit, and the cleanup commands.
