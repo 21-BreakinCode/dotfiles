@@ -69,6 +69,23 @@ Removed on 2026-12-20. This repository never installed Hermes Agent, so no sync 
 
 6. Let Obsidian Sync finish on the Mac. Then make sure that the Service Mapping table in the LifeOS note `01Project/BreakinCode/handover_handler__initiation.md` has no `hermes-agent` row. If the row is there, delete it. wStack's `contract-path.sh` reads that table to find the contract folder of a repository. The same sync also deletes `01Project/BreakinCode/Services/hermes-agent/` and the archived task `Workflow/Tasks/_archive/2026-W50/2026-12-10-hermes-service-contract/`.
 
+## Standalone uv in ~/.local/bin
+
+Removed on 2026-12-20. The uv install script puts `uv` and `uvx` in `~/.local/bin` and writes `~/.config/uv/uv-receipt.json`. `config/mise-config.toml` now installs uv, so that copy is a stale duplicate. On this Mac it was uv 0.6.9 from March 2025.
+
+When `~/.local/bin` comes before mise in the PATH, as in a plain `zsh -c` shell, `brew bundle dump --uv` runs the old copy. Then `pushbrewfile` fails with `error: unexpected argument '--show-with' found`.
+
+If the receipt exists, delete the copy:
+
+```bash
+if [ -f ~/.config/uv/uv-receipt.json ]; then
+  rm -f ~/.local/bin/uv ~/.local/bin/uvx ~/.config/uv/uv-receipt.json
+  rmdir ~/.config/uv 2>/dev/null
+fi
+```
+
+Keep `~/.local/bin/env`, because `~/.profile` sources it.
+
 ## Make sure that nothing is left
 
 Run these commands after the steps above. On a clean Mac, each command prints nothing.
@@ -79,6 +96,7 @@ launchctl list | grep -i token-optimizer
 code --list-extensions | grep -i token-optimizer
 ls -d ~/.hermes /Applications/Hermes.app ~/.config/ponytail ~/.claude/token-optimizer 2>/dev/null
 grep -n 'hermes-agent' ~/Projects/LifeOS/01Project/BreakinCode/handover_handler__initiation.md 2>/dev/null
+ls ~/.local/bin/uv ~/.local/bin/uvx ~/.config/uv/uv-receipt.json 2>/dev/null
 ```
 
 When you remove another tool, add a section to this file with the date, the commit, and the cleanup commands.
