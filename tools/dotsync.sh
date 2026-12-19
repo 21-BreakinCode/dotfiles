@@ -64,6 +64,7 @@ pulldot() {
     cd "${DOTFILES_REPO:-$HOME/Projects/breakincode/dotfiles}" || return 1
     git pull && ./bootstrap.sh
   ) || return 1
+  echo "Removed tools: read ${DOTFILES_REPO:-$HOME/Projects/breakincode/dotfiles}/docs/removed-tools.md and delete what this Mac still has."
 
   local answer
   printf 'Also sync Appier Claude config? [Y/n] '
