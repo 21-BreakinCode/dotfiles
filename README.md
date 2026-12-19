@@ -136,3 +136,5 @@ pullbrewfile   # pull, install packages from config/Brewfile, then run mise inst
 ```
 
 The file `tools/dotsync.sh` defines these commands. `.zshrc` sources that file.
+
+After `pulldot`, read [removed-tools.md](docs/removed-tools.md). It lists each tool that this repository removed, and the commands that delete its leftover files on your Mac.
