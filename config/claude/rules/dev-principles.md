@@ -21,6 +21,17 @@ Before implementing:
 - No "flexibility" or "configurability" that wasn't requested.
 - No error handling for impossible scenarios.
 - If you write 200 lines and it could be 50, rewrite it.
+- No comments or doc string if by renaming var name or function name itself can be clear enough to provide the logic.
+- Make code descriptive if it better for understanding the logic. For example:
+
+```python
+if num == 3 * 5: # instead of writing if num == 15
+  print("FuzzBuzz")
+elif num == 3:
+  print("Fuzz")
+elif num == 5:  # instead of writing only else
+  print("Buzz")
+```
 
 Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
 
