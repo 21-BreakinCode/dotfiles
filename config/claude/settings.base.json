@@ -122,6 +122,15 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/scripts/warn-orphan-servers.py",
+            "timeout": 10
+          }
+        ]
       }
     ]
   },
