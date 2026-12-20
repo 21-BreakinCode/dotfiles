@@ -43,6 +43,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$CLAUDE_ENV_FILE\" ] && echo 'command -v mise >/dev/null && eval \"$(mise hook-env -s zsh)\"' >> \"$CLAUDE_ENV_FILE\"; true",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "SessionEnd": [
