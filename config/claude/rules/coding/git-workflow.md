@@ -15,6 +15,10 @@ Types: feat, fix, refactor, docs, test, chore, perf, ci
 1. creating PR from local
 2. merging using `gh` cli to merge github pull request
 
+## Merging
+
+when using gh cli to merge ALWAYS use `gh pr merge $NUM --merge` merge action. do NOT use squash
+
 ## Pull Request Workflow
 
 When creating PRs:
