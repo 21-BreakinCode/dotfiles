@@ -100,6 +100,32 @@ If this machine already has its own `~/.zshrc` or other listed file, the command
 
 The command does not install packages from `config/Brewfile`. Run `pullbrewfile` after bootstrap.sh to install them.
 
+## Folders and GitHub accounts
+
+The folder of a repository decides its git identity, its SSH key, and the gh
+account. `config/gitconfig` sets no global identity, so git refuses to commit in
+a repository outside these two folders.
+
+| Folder | Identity file | SSH key | GitHub account |
+| --- | --- | --- | --- |
+| `~/Projects/Appier/<org>/<repo>` | `gitconfig-appier` in the private `claude-appier-config` repository | `~/.ssh/william-hung-appier` | `william-hung-appier` |
+| `~/Projects/breakincode/<repo>` | `config/gitconfig-breakincode` | `~/.ssh/github-breakin-code` | `21-BreakinCode` |
+
+- Both identity files rewrite `https://github.com/` to SSH, so an HTTPS remote also
+  uses the key of its folder. Outside both folders, git uses `gh` as the HTTPS
+  credential helper, with the active gh account.
+- A `21-BreakinCode` SSH URL uses the personal key in every folder, because
+  `config/gitconfig` sends it to the `github-breakincode` host of `config/ssh-config`.
+  So a clone outside `~/Projects/breakincode/`, such as a Claude Code plugin install,
+  can read the private repositories.
+- gh has one active account. The `chpwd` hook `_gh_account_by_dir` in `config/zshrc`
+  sets `GH_TOKEN` to the `21-BreakinCode` login under `~/Projects/breakincode/`.
+- Name each folder under `~/Projects/breakincode/` like its GitHub repository, with
+  no subfolders.
+
+Clone a new repository into the folder of its owner. If a push fails with the wrong
+account, look at the folder and the remote first.
+
 ## Claude Code statusline
 
 Claude Code writes to `~/.claude/settings.json` itself, so this repo does not link it.

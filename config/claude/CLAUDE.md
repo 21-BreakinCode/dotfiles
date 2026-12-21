@@ -20,4 +20,4 @@
 以獨立複核為榮，以自我粉飾為恥。 → rules/communication.md (Quality)
 以按需調度為榮，以盲目鋪張為恥。 → rules/dev-principles.md §2
 以築牢邊界為榮，以密鑰裸奔為恥。 → rules/coding-style.md (Input Validation)
-以固化落檔為榮，以屢教不改為恥。 → memory system
+以固化落檔為榮，以屢教不改為恥。 → the owner file: rules/, a skill, or a hook. Memory is an inbox only.

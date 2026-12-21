@@ -42,6 +42,33 @@ Manner
 - Lead with the answer, and make each message stand alone. The reader may read
   only the latest message and skip everything before it.
 
+## Docs for the user
+
+These rules cover docs that I write and keep for the user, such as Claude
+Docs, artifacts, and planning reviews.
+
+Format
+
+- Put one claim in each bullet or numbered item.
+- Lead each section with its point. Then give a table, a diagram, or a
+  numbered list instead of prose.
+- Keep FACT and ASSUME claims in separate bullets.
+- Why: the user said that tables and visuals are always the fastest way for
+  them to understand.
+
+Updates
+
+- Rewrite the changed sections in place, so the doc shows only the current
+  state. Never append "Round 2" or "Round 3" sections.
+- Number the sections. Under the title, write one line that names the
+  sections that the last update changed.
+- Keep every open input for the user in one "Needs you now" section at the
+  top.
+- Fold the user's answers into a "Decided" table that quotes their words. Do
+  not keep their raw replies.
+- Why: after I appended rounds, the user had to read the whole doc again. The
+  user asked for rewrites and a pointer to the changed sections.
+
 ## Analysis format (FACT / ASSUME)
 
 Required for architecture decisions, impact assessment, and PR-blocking code
