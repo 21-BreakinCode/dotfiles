@@ -704,6 +704,7 @@ export class Agents {
     const l = lead(tab, tabPanes);
     // The tab's title, as Herdr's tab bar shows it.
     const name = tab.name;
+    const nameWithAddress = l?.terminal ? `[${l.terminal}] ${name}` : name;
     const prog = l?.program?.name;
     // A mod's pane runs no program, but any of them may publish its own icon in
     // shared("pane-heads"), as a file tab does, else the mod may publish one, as Better Tabs reads them.
@@ -737,7 +738,7 @@ export class Agents {
           .min_w(0)
           .gap(5)
           .items_center()
-          .child(div().min_w(0).truncate().text_color(lit ? t.foreground : t.muted).child(name))
+          .child(div().min_w(0).truncate().text_color(lit ? t.foreground : t.muted).child(nameWithAddress))
           .when(Boolean(prog) && prog !== name, (el) => el.child(this.programName(prog, t))),
       );
   }
@@ -773,6 +774,8 @@ export class Agents {
     const label = view.label(a);
     const namesSpace = !view.nested;
     const name = this.rowName(a, label);
+    // Under its space, as in Better Tabs' tab bar, the hc address leads ("[t1gg] fix login").
+    const shownName = view.nested ? `[${a.address}] ${name}` : name;
     const prog = a.program?.name;
     const idle = a.status === "idle" && !a.focused;
     return h_flex()
@@ -786,7 +789,7 @@ export class Agents {
           .max_w(namesSpace ? 140 : 200)
           .truncate()
           .text_color(idle ? t.muted : t.foreground)
-          .child(name),
+          .child(shownName),
       )
       // The space, quietly after the name.
       .when(namesSpace && Boolean(a.space_name), (el) =>
