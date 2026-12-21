@@ -12,14 +12,15 @@ assert_eq() { [[ "$1" == "$2" ]] || { echo "  $3: expected [$1] got [$2]" >&2; e
 assert_ok() { local label="$1"; shift; "$@" >/dev/null 2>&1 || { echo "  $label: expected success: $*" >&2; exit 1; }; }
 assert_fails() { local label="$1"; shift; ! "$@" >/dev/null 2>&1 || { echo "  $label: expected failure: $*" >&2; exit 1; }; }
 
-# Exports TEST_TMP, ROOT, WT_HERDR_SETTINGS, WT_CACHE. Never touches real user paths.
+# Exports TEST_TMP, ROOT, WT_HERDR_SETTINGS, WT_CACHE, WT_PLUGIN_RECORDS. Never touches real user paths.
 setup_env() {
   TEST_TMP="$(cd "$(mktemp -d)" && pwd -P)"
   ROOT="$TEST_TMP/wtroot"
   WT_HERDR_SETTINGS="$TEST_TMP/settings.json"
   WT_CACHE="$TEST_TMP/cache"
+  WT_PLUGIN_RECORDS="$TEST_TMP/installed_plugins.json"
   echo "{\"worktrees\":{\"directory\":\"$ROOT\"}}" >"$WT_HERDR_SETTINGS"
-  export TEST_TMP ROOT WT_HERDR_SETTINGS WT_CACHE
+  export TEST_TMP ROOT WT_HERDR_SETTINGS WT_CACHE WT_PLUGIN_RECORDS
   install_stubs
 }
 
@@ -222,6 +223,18 @@ test_prune_keeps_no_wtbase_without_gh() {
   git -C "$repo" worktree add -q -b feat/h "$path"
   run_wt_in "$repo" prune >/dev/null 2>&1
   assert_ok "dir kept" test -d "$path"
+}
+
+test_prune_forgets_plugin_records_of_deleted_folders() {
+  local live_folder="$TEST_TMP/live" deleted_folder="$TEST_TMP/deleted"
+  mkdir -p "$live_folder"
+  jq -n --arg live "$live_folder" --arg deleted "$deleted_folder" '{version: 2, plugins: {
+    "kept@m": [{scope: "user"}, {scope: "local", projectPath: $live}, {scope: "local", projectPath: $deleted}],
+    "gone@m": [{scope: "local", projectPath: $deleted}]}}' >"$WT_PLUGIN_RECORDS"
+  run_wt_in "$TEST_TMP" prune >/dev/null 2>&1
+  assert_eq "{\"kept@m\":[\"user\",\"$live_folder\"]}" \
+    "$(jq -c '.plugins | map_values(map(.projectPath // "user"))' "$WT_PLUGIN_RECORDS")" "only deleted-folder records removed"
+  assert_eq 2 "$(jq '.version' "$WT_PLUGIN_RECORDS")" "other keys kept"
 }
 
 test_prune_squash_via_gh() {
