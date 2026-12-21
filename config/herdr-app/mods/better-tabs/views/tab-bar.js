@@ -31,14 +31,24 @@ export const tabBarMethods = {
     });
   },
 
+  // A program pane leads, picked the way Better Sidebar's lead() picks it: an agent, else the
+  // focused one, else the first. So both show the same icon for a tab.
+  leadPane(tab, ps) {
+    const progs = ps.filter((p) => p.tab === tab.id && !p.mod);
+    return progs.find((p) => p.program?.agent) ?? progs.find((p) => p.focused) ?? progs[0];
+  },
+
+  // "[t1gg] fix login": the lead terminal's hc address goes in front of the name, on screen only.
+  tabLabel(tab, ps) {
+    const terminal = this.leadPane(tab, ps)?.terminal;
+    return terminal ? `[${terminal}] ${tab.name}` : tab.name;
+  },
+
   tabIcon(tab, ps, t) {
     const mine = ps.filter((p) => p.tab === tab.id);
     const draw = (pic) =>
       pic?.icon ? (pic.tint ? svg(pic.icon).size(14).text_color(t.muted) : image(pic.icon).size(14)) : null;
-    // A program pane leads, picked the way Better Sidebar's lead() picks it: an agent, else the
-    // focused one, else the first. So both show the same icon for a tab.
-    const progs = mine.filter((p) => !p.mod);
-    const program = (progs.find((p) => p.program?.agent) ?? progs.find((p) => p.focused) ?? progs[0])?.program;
+    const program = this.leadPane(tab, ps)?.program;
     if (program?.icon) return draw(program);
     // Mod panes carry no program. Any of them may publish its own icon in shared("pane-heads"), as
     // a Better Files or Better Changes tab does for its file, with color: true for a full-colour
@@ -76,6 +86,7 @@ export const tabBarMethods = {
 
   tabItem(tab, space, ps, t) {
     const icon = this.tabIcon(tab, ps, t);
+    const label = this.tabLabel(tab, ps);
     const drag = this.tabDrag;
     return h_flex()
       .id(`tab-${tab.id}`)
@@ -111,8 +122,8 @@ export const tabBarMethods = {
         div()
           .max_w(this.settings.tabs.max_width)
           .truncate()
-          .tooltip(tab.name)
-          .child(tab.zoomed ? `${tab.name} Z` : tab.name),
+          .tooltip(label)
+          .child(tab.zoomed ? `${label} Z` : label),
       )
       .when(tab.status === "working", (el) =>
         el.child(Icon("spinner", 12).text_color(t.working).spin(900)),

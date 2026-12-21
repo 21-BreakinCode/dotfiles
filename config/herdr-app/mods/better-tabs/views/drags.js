@@ -1,7 +1,7 @@
 // Dragging tabs and toolbar actions. GPUI gives pointer events, not a drag payload:
 // the source keeps its slot, a copy follows the pointer, and a line shows where it
 // would land. Nothing moves until release.
-import { spaces, run, shared, setShared, closeOverlay, props } from "herdr";
+import { spaces, panes, run, shared, setShared, closeOverlay, props } from "herdr";
 import { duration } from "../settings.js";
 import { hideToolbarAction, tabMoveIndex } from "../actions/toolbar.js";
 
@@ -25,7 +25,7 @@ export const dragMethods = {
     const point = event.position ?? { x: 0, y: 0 };
     this.tabDrag = {
       id: tab.id,
-      label: tab.name,
+      label: this.tabLabel(tab, panes()),
       space: spaces().find((s) => s.active)?.id,
       start: point,
       point,
