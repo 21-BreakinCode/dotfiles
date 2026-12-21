@@ -7,6 +7,7 @@ set -euo pipefail
 
 SETTINGS_FILE="${WT_HERDR_SETTINGS:-$HOME/.config/herdr-app/settings.json}"
 CACHE_DIR="${WT_CACHE:-$HOME/.cache/wt}"
+PLUGIN_RECORDS_FILE="${WT_PLUGIN_RECORDS:-$HOME/.claude/plugins/installed_plugins.json}"
 
 die() { echo "wt: $*" >&2; exit 1; }
 
@@ -169,6 +170,26 @@ pending_update() {
   jq "$@" "$filter" "$file" >"$tmp" && mv "$tmp" "$file"
 }
 
+# Claude Code writes one local-scope plugin record per folder, worktrees included,
+# and keeps it after the folder is deleted. This forgets those records.
+forget_plugin_records_of_deleted_folders() {
+  [[ -f "$PLUGIN_RECORDS_FILE" ]] || return 0
+  local folder deleted_folders=() tmp
+  while IFS= read -r folder; do
+    [[ -d "$folder" ]] || deleted_folders+=("$folder")
+  done < <(jq -r '[.plugins[][] | select(.scope == "local") | .projectPath] | unique[]' "$PLUGIN_RECORDS_FILE")
+  (( ${#deleted_folders[@]} > 0 )) || return 0
+  tmp="$(mktemp "$PLUGIN_RECORDS_FILE.XXXXXX")"
+  if jq '.plugins |= (map_values(map(select((.scope == "local" and (.projectPath | IN($ARGS.positional[]))) | not)))
+         | with_entries(select(.value != [])))' --args "${deleted_folders[@]}" <"$PLUGIN_RECORDS_FILE" >"$tmp"; then
+    mv "$tmp" "$PLUGIN_RECORDS_FILE"
+    echo "wt prune: forgot the plugin records of ${#deleted_folders[@]} deleted folders"
+  else
+    rm -f "$tmp"
+    echo "wt prune: cannot rewrite $PLUGIN_RECORDS_FILE" >&2
+  fi
+}
+
 has_live_lock() {
   [[ -d "$CACHE_DIR/active" ]] || return 1
   [[ -n "$(find "$CACHE_DIR/active" -type f -mtime -7 -exec grep -lxF -- "$1" {} + 2>/dev/null)" ]]
@@ -274,7 +295,7 @@ main() {
   case "$subcommand" in
     path) [[ -n "${1:-}" ]] || die "usage: wt path <branch>"; repo_main "$PWD" >/dev/null || die "not inside a git repo"; worktree_path "$1" ;;
     new) cmd_new "$@" ;;
-    prune) cmd_prune "$@" ;;
+    prune) cmd_prune "$@"; forget_plugin_records_of_deleted_folders ;;
     hook-create) cmd_hook_create ;;
     hook-remove) cmd_hook_remove ;;
     hook-exit-worktree) cmd_hook_exit_worktree ;;
