@@ -1,0 +1,27 @@
+#!/bin/bash
+# gh with the personal account inside the personal repositories, and the active gh account elsewhere.
+# It is a program and not a shell function, so scripts and Claude Code use it too.
+# A worktree counts as its main repository, because the git folder decides.
+set -uo pipefail
+
+REAL_GH="${REAL_GH:-/opt/homebrew/bin/gh}"
+PERSONAL_ACCOUNT="21-BreakinCode"
+PERSONAL_REPOS_DIR="$HOME/Projects/breakincode"
+
+is_personal_folder() {
+  local git_folder
+  git_folder="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || git_folder="$PWD"
+  shopt -s nocasematch # the macOS file system ignores case
+  [[ "$git_folder/" == "$PERSONAL_REPOS_DIR/"* ]]
+}
+
+# gh refuses to change its accounts while GH_TOKEN is set.
+manages_accounts() {
+  [[ "${1:-}" == auth && "${2:-}" =~ ^(login|logout|switch|refresh|status|setup-git)$ ]]
+}
+
+if [[ -z "${GH_TOKEN:-}" ]] && ! manages_accounts "$@" && is_personal_folder; then
+  personal_token="$("$REAL_GH" auth token --user "$PERSONAL_ACCOUNT" 2>/dev/null)"
+  [[ -z "$personal_token" ]] || export GH_TOKEN="$personal_token"
+fi
+exec "$REAL_GH" "$@"
