@@ -224,7 +224,11 @@ guess in the guard only adds a hint or a deny, and deletes nothing.
 - `tool` mode, for Bash. In any repo, the guard denies `git worktree add` and
   `git worktree remove`, with the reason "use `wt new <branch>` or
   EnterWorktree". For a protected session with no override file, it also
-  denies `git commit`.
+  denies `git commit`. Exception: a repo can opt in one folder with
+  `git config wt.commitOnMainPaths <folder>`. Then a plain
+  `git commit -m '<message>'` passes if the index only adds new files under
+  that folder. A chained command, another flag, a pathspec, or a changed or
+  deleted file is still denied.
 - For any failure inside the guard (not a repo, a `jq` error), the guard
   allows the call. The guard must never block work because of its own error.
 

@@ -62,6 +62,20 @@ git_target_dir() {
   echo "$dir"
 }
 
+# True when the command is one plain `git commit -m '<message>'` and the index only adds files under the folder
+# that the repo opted in with `git config wt.commitOnMainPaths <folder>`. A chained command, a flag such as -a,
+# or a pathspec could commit files that this check does not see, so the whole command must match.
+adds_only_opted_in_files() {
+  local allowed_folder staged_changes
+  local plain_commit="^git([[:space:]]+-C[[:space:]]+[^][:space:];&|<>()\$\`]+)?[[:space:]]+commit([[:space:]]+-q)?[[:space:]]+-m[[:space:]]+'[^']*'[[:space:]]*\$"
+  [[ "$command" =~ $plain_commit ]] || return 1
+  allowed_folder="$(git -C "$cwd" config wt.commitOnMainPaths)" || return 1
+  [[ -n "$allowed_folder" ]] || return 1
+  staged_changes="$(git -C "$cwd" diff --cached --no-renames --name-status)" || return 1
+  [[ -n "$staged_changes" ]] || return 1
+  awk -F'\t' -v folder="${allowed_folder%/}/" '$1 != "A" || index($2, folder) != 1 { bad = 1 } END { exit bad }' <<<"$staged_changes"
+}
+
 deny() {
   jq -nc --arg reason "$1" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$reason}}'
 }
@@ -121,6 +135,7 @@ run_tool_mode() {
       cwd="$(git_target_dir "$commit_shape")"
       load_repo_state || return 0
       [[ "$is_protected" == true && ! -e "$override_file" ]] || return 0
+      if adds_only_opted_in_files; then return 0; fi
       deny "You are on $default_branch in the main checkout of $repo_name. Call EnterWorktree first, then commit there. To work here anyway, the person can say \"!main\"." ;;
     Edit|Write|MultiEdit|NotebookEdit)
       target="$(field '.tool_input.file_path // .tool_input.notebook_path')"
