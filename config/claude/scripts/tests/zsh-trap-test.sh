@@ -50,6 +50,9 @@ allows 'ls'
 # zsh expands none of these: an escaped dollar and a comment.
 allows 'ssh h "export PATH=\$PATH:sbin"'
 allows 'echo "\$x:abc"'
+denies $'cat <<EOF\n# $ref:catalog\nEOF'
+denies $'cat <<EOF\nit\'s $ref:catalog, it\'s\nEOF'
+allows $'cat <<EOF\n# \\$ref:catalog\nEOF'
 allows 'ls # $ref:catalog'
 denies 'echo "it'"'"'s # $ref:catalog"'
 denies 'ls # a note
