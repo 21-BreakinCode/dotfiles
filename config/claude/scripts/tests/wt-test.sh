@@ -546,6 +546,45 @@ test_guard_no_hint_after_override() {
   assert_eq "" "$out" "hint after override"
 }
 
+# Prints the guard's deny reason for a Bash command, or nothing when the guard lets it pass.
+commit_reason() { guard_run tool "$(tool_json "$1" Bash command "$2")" | deny_reason; }
+
+test_guard_allows_commit_that_only_adds_opted_in_files() {
+  local repo; repo="$(make_repo)"
+  git -C "$repo" config wt.commitOnMainPaths out/
+  mkdir -p "$repo/out/2026-12"; echo x >"$repo/out/2026-12/a.webp"; echo x >"$repo/loose.py"
+  git -C "$repo" add out
+  assert_eq "" "$(commit_reason "$repo" "git commit -q -m 'feat: add media"$'\n\n'"Co-Authored-By: A <a@b.c>'")" "plain commit"
+  assert_eq "" "$(commit_reason / "git -C $repo commit -m 'feat: add media'")" "-C commit"
+}
+
+test_guard_denies_commit_shapes_that_can_hold_other_files() {
+  local repo command; repo="$(make_repo)"
+  git -C "$repo" config wt.commitOnMainPaths out/
+  mkdir "$repo/out"; echo x >"$repo/out/a.webp"; git -C "$repo" add out
+  for command in "git commit -am 'x'" "git commit -a -m 'x'" "git commit --amend -m 'x'" "git commit -m 'x' -- a.py" "git commit -m 'x' a.py" \
+    "git add a.py && git commit -m 'x'" "git commit -m 'x'; git add a.py" "git commit -m 'x' && git commit -am 'y'" \
+    'git commit -m "$(git add a.py)"' "git commit -m 'x'"$'\n'"git commit -am 'y'"; do
+    [[ -n "$(commit_reason "$repo" "$command")" ]] || { echo "  not denied: [$command]" >&2; exit 1; }
+  done
+}
+
+test_guard_denies_commit_with_other_staged_changes() {
+  local repo commit="git commit -m 'x'"; repo="$(make_repo)"
+  mkdir "$repo/out" "$repo/outside"; echo x >"$repo/out/a.webp"; git -C "$repo" add out
+  [[ -n "$(commit_reason "$repo" "$commit")" ]] || { echo "  no opt-in: not denied" >&2; exit 1; }
+  git -C "$repo" config wt.commitOnMainPaths out
+  assert_eq "" "$(commit_reason "$repo" "$commit")" "opt-in without a trailing slash"
+  echo x >"$repo/outside/b.py"; git -C "$repo" add outside
+  [[ -n "$(commit_reason "$repo" "$commit")" ]] || { echo "  file outside: not denied" >&2; exit 1; }
+  git -C "$repo" rm -q --cached outside/b.py; git -C "$repo" commit -q -m base
+  [[ -n "$(commit_reason "$repo" "$commit")" ]] || { echo "  empty index: not denied" >&2; exit 1; }
+  echo y >"$repo/out/a.webp"; git -C "$repo" add out
+  [[ -n "$(commit_reason "$repo" "$commit")" ]] || { echo "  changed file: not denied" >&2; exit 1; }
+  git -C "$repo" rm -q --cached out/a.webp
+  [[ -n "$(commit_reason "$repo" "$commit")" ]] || { echo "  deleted file: not denied" >&2; exit 1; }
+}
+
 test_guard_fail_open() {
   local out rc
   out="$(guard_run tool "$(tool_json / Edit file_path /a.txt)")"; rc=$?
