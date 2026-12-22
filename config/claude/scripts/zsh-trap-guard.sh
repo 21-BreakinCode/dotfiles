@@ -17,11 +17,15 @@ modifier_trap='\$[A-Za-z_][A-Za-z0-9_]*:[acehlqrstuAPQ][A-Za-z0-9_/-]'
 [[ "$input" =~ $modifier_trap || "$input" == *PIPESTATUS* ]] || exit 0
 
 # Text that zsh does not expand is no trap: '...', a comment, an escaped dollar, a heredoc with a quoted delimiter, and what
-# bash -c or a bash heredoc runs. In a heredoc with a bare delimiter, zsh expands also a # line and quoted text.
+# bash -c or a bash heredoc runs. In a heredoc with a bare delimiter, zsh expands also a # line and quoted text,
+# so its body is read apart. The alarm ends a text that takes too long, and the guard then fails open.
 expanded_text="$(jq -r 'select(.tool_name == "Bash") | .tool_input.command // empty' <<<"$input" | perl -0777 -pe '
+  BEGIN { alarm 10 }
   s/<<-?\s*(["\x27])(\w+)\1.*?\n\s*\2(?=\n|\z)//gs;
   s/\b(?:ba)?sh\s+(?:-\S+\s+)*-\w*c\s+(?:"(?:[^"\\]|\\.)*"|\x27[^\x27]*\x27)//gs;
-  s/("(?:[^"\\]|\\.)*"|(?<!<)<<-?[ \t]*(\w+)\b.*?\n\s*\2(?=\n|\z))|\x27[^\x27]*\x27|\\.|(?<!\S)#[^\n]*/($1 \/\/ "") =~ s{\\.}{}gsr/gse;')"
+  my @bodies; s/(?<!<)<<-?[ \t]*(\w[\w-]*)([^\n]*)\n((?:(?![ \t]*\1(?:\n|\z))[^\n]*\n)*)[ \t]*\1(?=\n|\z)/push @bodies, $3; "$2\n"/ge;
+  s/("(?:[^"\\]|\\.)*")|\x27[^\x27]*\x27|\\.|(?<!\S)#[^\n]*/($1 \/\/ "") =~ s{\\.}{}gsr/gse;
+  $_ .= "\n" . join("", @bodies) =~ s{\\.}{}gsr;')"
 
 deny() {
   jq -n --arg reason "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason}}'

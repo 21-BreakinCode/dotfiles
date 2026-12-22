@@ -53,6 +53,12 @@ allows 'echo "\$x:abc"'
 denies $'cat <<EOF\n# $ref:catalog\nEOF'
 denies $'cat <<EOF\nit\'s $ref:catalog, it\'s\nEOF'
 allows $'cat <<EOF\n# \\$ref:catalog\nEOF'
+denies $'cat <<END-X\n# $ref:catalog\nEND-X'
+allows $'cat <<EOF # $ref:catalog\nplain\nEOF'
+allows $'cat <<EOF; echo \'$ref:catalog\'\nplain\nEOF'
+unterminated="$(printf '<<a %.0s' $(seq 1 300)) \$ref:catalog $(printf '\n%.0s' $(seq 1 3000))x"
+started=$SECONDS; decide "$unterminated" >/dev/null
+check "a long text with no heredoc end answers in under 15 s" yes "$([ $((SECONDS - started)) -lt 15 ] && echo yes || echo no)"
 allows 'ls # $ref:catalog'
 denies 'echo "it'"'"'s # $ref:catalog"'
 denies 'ls # a note
