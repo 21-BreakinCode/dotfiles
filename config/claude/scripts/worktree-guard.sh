@@ -7,14 +7,18 @@ trap 'exit 0' ERR
 CACHE_DIR="${WT_CACHE:-$HOME/.cache/wt}"
 mode="${1:-}"
 input="$(cat)"
-# The ERR trap is inherited by $(...) subshells and would only end the subshell, so check the input here.
-jq -e . <<<"$input" >/dev/null 2>&1 || exit 0
+# Every Bash rule needs the word git, so most Bash calls end here, before any jq starts.
+# JSON escapes the quotes inside a string, so a bare "Bash" is only ever the tool name.
+[[ "$mode" == tool && "$input" == *'"Bash"'* && "$input" != *git* ]] && exit 0
 
-field() { jq -r "$1 // empty" <<<"$input"; }
-
-cwd="$(field .cwd)"
+FIELD_SEPARATOR=$'\037'
+# Input that is not JSON gives no fields, so cwd stays empty and the guard exits. read returns 1 at the end of its input.
+# The command is last, so a separator inside it cannot cut it short.
+IFS="$FIELD_SEPARATOR" read -r -d '' cwd session_id tool_name target_path prompt command < <(
+  jq -j '[.cwd, .session_id, .tool_name, (.tool_input.file_path // .tool_input.notebook_path), .prompt, .tool_input.command]
+    | map(. // "" | tostring) | join("\u001f")' <<<"$input" 2>/dev/null
+) || true
 [[ -n "$cwd" ]] || exit 0
-session_id="$(field .session_id)"
 override_file="$CACHE_DIR/override-$session_id"
 shown_file="$CACHE_DIR/shown-$session_id"
 
@@ -81,9 +85,8 @@ pending_hint() {
 }
 
 run_prompt_mode() {
-  local prompt context
+  local context
   load_repo_state || exit 0
-  prompt="$(field .prompt)"
   context="$(pending_hint)"
   if [[ "$is_protected" == true ]]; then
     if grep -Eq '(^|[[:space:]])!main([[:space:]]|$)' <<<"$prompt"; then
@@ -98,14 +101,12 @@ run_prompt_mode() {
 }
 
 run_tool_mode() {
-  local tool_name target command
+  local target
   local worktree_shape='(^|[;&|[:space:]])git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?worktree[[:space:]]+(add|remove)'
   local new_branch_shape='(^|[;&|[:space:]])git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?(checkout[[:space:]]+-[bB]|switch[[:space:]]+(-[cC]|--create|--force-create))([[:space:]]|$)'
   local commit_shape='(^|[;&|[:space:]])git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:space:]]+)?commit'
-  tool_name="$(field .tool_name)"
   case "$tool_name" in
     Bash)
-      command="$(field .tool_input.command)"
       if grep -Eq "$worktree_shape" <<<"$command"; then
         deny "Use \`wt new <branch>\` or EnterWorktree to create, ExitWorktree (action remove) for this session's worktree, \`wt prune\` for merged ones, or ask the person."
         return
@@ -123,9 +124,8 @@ run_tool_mode() {
       [[ "$is_protected" == true && ! -e "$override_file" ]] || return 0
       deny "You are on $default_branch in the main checkout of $repo_name. Call EnterWorktree first, then commit there. To work here anyway, the person can say \"!main\"." ;;
     Edit|Write|MultiEdit|NotebookEdit)
-      target="$(field '.tool_input.file_path // .tool_input.notebook_path')"
       load_repo_state || return 0
-      target="$(canonical_path "$target")"
+      target="$(canonical_path "$target_path")"
       [[ "$is_protected" == true && ! -e "$override_file" && "$target" == "$repo_main/"* ]] || return 0
       deny "You are on $default_branch in the main checkout of $repo_name. Call EnterWorktree first, then edit there. To work here anyway, the person can say \"!main\"." ;;
   esac
