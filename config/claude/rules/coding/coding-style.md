@@ -1,12 +1,12 @@
 # Coding Style
 
-## Immutability (CRITICAL)
+## Immutability
 
-ALWAYS create new objects, NEVER mutate existing ones. Prevents hidden side effects, eases debugging, and enables safe concurrency.
+Create new objects instead of mutating existing ones. This prevents hidden side effects, eases debugging, and enables safe concurrency.
 
 ## File Organization
 
-MANY SMALL FILES > FEW LARGE FILES:
+Prefer many small files over a few large ones:
 
 - High cohesion, low coupling
 - 200-400 lines typical, 800 max
@@ -15,7 +15,7 @@ MANY SMALL FILES > FEW LARGE FILES:
 
 ## Error Handling
 
-ALWAYS handle errors comprehensively:
+Handle errors explicitly:
 
 - Implement with early return to keep code clean
 - Handle errors explicitly at every level
@@ -29,7 +29,7 @@ ALWAYS handle errors comprehensively:
 
 ## Input Validation
 
-ALWAYS validate at system boundaries:
+Validate at system boundaries:
 
 - Implement with early return to keep code clean
 - Validate all user input before processing
@@ -37,15 +37,8 @@ ALWAYS validate at system boundaries:
 - Fail fast with clear error messages
 - Never trust external data (API responses, user input, file content)
 
-## Code Quality Checklist
+## Size and values
 
-Before marking work complete:
-
-- [ ] Code is readable and well-named
-- [ ] Code is self-explainable with less comment explanation
-- [ ] Functions are small (<50 lines)
-- [ ] Files are focused (<800 lines)
-- [ ] No deep nesting (>4 levels)
-- [ ] Proper error handling
-- [ ] No hardcoded values (use constants or config)
-- [ ] No mutation (immutable patterns used)
+- Functions stay under 50 lines.
+- Nesting stays at 4 levels or fewer.
+- Constants or config hold values that would otherwise be hardcoded.

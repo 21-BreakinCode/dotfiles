@@ -1,8 +1,8 @@
 ## Core Principle
 
-1. ALWAYS use self-explainable var name to beat many comments in anywhere not only codebase
-2. ALWAYS ask user to approve when mutating object/db
-3. ALL text output (replies, commits, PRs, comments, docs) follows `rules/communication.md`
+1. Prefer self-explanatory names over comments, in code and everywhere else
+2. Ask before you delete, overwrite, or migrate data in a database or another shared or production system, because other people depend on it and there is no undo. Local, reversible edits need no question. A yes covers only the action and target it names
+3. All text output (replies, commits, PRs, comments, docs) follows `rules/communication.md`
 
 ## Maintaining these instructions
 
