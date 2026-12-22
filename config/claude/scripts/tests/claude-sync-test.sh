@@ -36,13 +36,25 @@ echo '{"model":"y"}' >"$settings"
 copy_moved_plugin_settings
 assert_eq '{"model":"y"}' "$(jq -c . "$settings")" "no old settings leaves the file unchanged"
 
-reinstall_runs=0
-cmd_reinstall() { reinstall_runs=$((reinstall_runs + 1)); }
 record_installed() { mkdir -p "$(dirname "$INSTALLED_JSON")"; printf '%s\n' "$@" | jq -Rn '{plugins: ([inputs | {(.): [{scope:"user",version:"1"}]}] | add)}' >"$INSTALLED_JSON"; }
+reinstall_runs=0
+has_terminal() { [[ "$terminal" == yes ]]; }
+terminal=yes
+cmd_reinstall() { reinstall_runs=$((reinstall_runs + 1)); }
 record_installed "${PLUGINS[@]:1}"
 cmd_sync_if_changed >/dev/null; cmd_sync_if_changed >/dev/null
 assert_eq 2 "$reinstall_runs" "a missing plugin makes the next run sync again"
 record_installed "${PLUGINS[@]}"
+echo '{"enabledPlugins":{"hookify@claude-plugins-official":true}}' >"$settings"
+cmd_sync_if_changed >/dev/null
+assert_fails_hash() { [[ ! -f "$SYNCED_LISTS_HASH_FILE" ]] || { echo "  FAIL $1" >&2; failures=$((failures + 1)); }; }
+assert_fails_hash "a plugin that is still on at user scope is not synced"
+echo '{"enabledPlugins":{"hookify@claude-plugins-official":false}}' >"$settings"
+FAILED_OPTIONAL_PLUGINS="x@y"; cmd_sync_if_changed >/dev/null; FAILED_OPTIONAL_PLUGINS=""
+assert_fails_hash "a failed optional install is not synced"
+terminal=no; cmd_sync_if_changed >/dev/null; terminal=yes
+assert_fails_hash "a run without a terminal is not synced"
+reinstall_runs=2
 cmd_sync_if_changed >/dev/null; cmd_sync_if_changed >/dev/null
 assert_eq 3 "$reinstall_runs" "unchanged lists skip the sync"
 echo old >"$SYNCED_LISTS_HASH_FILE"; cmd_sync_if_changed >/dev/null

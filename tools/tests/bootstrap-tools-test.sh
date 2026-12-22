@@ -34,6 +34,8 @@ ln "$live" "$TEST_TMP/open-reader"; old_text="$(cat "$live")"
 echo '{"theme":"blue"}' >"$base"; merge
 assert_eq "$old_text" "$(cat "$TEST_TMP/open-reader")" "a reader of the old file never sees half a file"
 
+chmod 600 "$live"; merge; assert_eq 600 "$(stat -f %Lp "$live")" "the file mode stays"
+
 before="$(live_json)"; echo '{broken' >"$base"
 merge; assert_eq 1 "$(( $? != 0 ))" "a broken base fails"
 assert_eq "$before" "$(live_json)" "a broken base leaves the live file unchanged"

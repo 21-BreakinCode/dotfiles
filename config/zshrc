@@ -7,11 +7,11 @@ _zcache_eval() {
   shift 2
   local cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/${name}.zsh"
   [[ ! -x $binary ]] && return
-  if [[ ! -s $cache || $binary -nt $cache ]]; then
+  if [[ ! -s $cache || $binary -nt $cache || ( $name == starship-stored-prompt && ~/.config/starship.toml -nt $cache ) ]]; then
     [[ -d ${cache:h} ]] || mkdir -p "${cache:h}"
     "$binary" "$@" > "$cache" 2>/dev/null || { rm -f "$cache"; return }
     # The starship init runs starship for the continuation prompt in every shell. Store its answer instead.
-    if [[ $name == starship ]]; then
+    if [[ $name == starship-stored-prompt ]]; then
       local continuation_prompt="$(STARSHIP_SHELL=zsh "$binary" prompt --continuation 2>/dev/null)"
       print -r -- "$(sed '/^PROMPT2=/d' "$cache")"$'\n'"PROMPT2=${(qq)continuation_prompt}" >| "$cache"
     fi
@@ -69,7 +69,7 @@ _zcache_eval fzf /opt/homebrew/bin/fzf --zsh
 export PATH="$HOME/.local/share/mise/shims:$PATH"
 _zcache_eval mise /opt/homebrew/bin/mise activate zsh
 
-_zcache_eval starship /opt/homebrew/bin/starship init zsh
+_zcache_eval starship-stored-prompt /opt/homebrew/bin/starship init zsh
 
 # User configuration
 # Preferred editor for local and remote sessions

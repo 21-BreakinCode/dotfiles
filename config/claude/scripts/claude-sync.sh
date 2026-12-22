@@ -100,6 +100,7 @@ INSTALLED_JSON="${CLAUDE_DIR}/plugins/installed_plugins.json"
 MARKETPLACES_DIR="${CLAUDE_DIR}/plugins/marketplaces"
 MARKETPLACE_PULL_TIMEOUT_SECONDS=30
 LOCAL_PLUGINS_DIR="${CLAUDE_DIR}/plugins/local"
+FAILED_OPTIONAL_PLUGINS=""
 SYNCED_LISTS_HASH_FILE="${CLAUDE_DIR}/plugins/.claude-sync-lists.sha256"
 
 # ── Helpers ──────────────────────────────────────────────────────
@@ -229,7 +230,8 @@ cleanup_unlisted_plugins() {
 	local unlisted_plugins=() plugin_key
 	while IFS= read -r plugin_key; do
 		[[ "$plugin_key" == *@local ]] && continue
-		printf '%s\n' "${wanted_plugins[@]}" | grep -qxF "$plugin_key" && continue
+		# Not grep -q: it stops reading early, printf then fails, and pipefail calls a wanted plugin unlisted.
+		printf '%s\n' "${wanted_plugins[@]}" | grep -xF "$plugin_key" >/dev/null && continue
 		unlisted_plugins+=("$plugin_key")
 	done < <(jq -r '.plugins | to_entries[] | select(any(.value[]; .scope == "user")) | .key' "$INSTALLED_JSON" 2>/dev/null)
 	[[ ${#unlisted_plugins[@]} -eq 0 ]] && return
@@ -263,6 +265,7 @@ install_optional() {
 			claude plugin marketplace add "$repo" 2>/dev/null || true
 			for p in $plugins; do
 				claude plugin install "$p" 2>/dev/null || true
+				[[ -n "$(get_installed_version "$p")" ]] || FAILED_OPTIONAL_PLUGINS+="$p"$'\n'
 				# Work plugins stay off at user scope; settings.appier-cs.json enables them per work repo.
 				if [[ "$key" == "appier-cc-plugins" ]]; then
 					claude plugin disable "$p" --scope user 2>/dev/null || true
@@ -394,28 +397,37 @@ cmd_reinstall() {
 	fi
 }
 
-list_missing_plugins() {
+has_terminal() { [[ -t 0 ]]; }
+
+# Prints each plugin whose state on this Mac differs from the lists: not installed, or on at user scope against the off list.
+list_unsynced_plugins() {
 	local plugin
 	for plugin in "${PLUGINS[@]}"; do
 		[[ -n "$(get_installed_version "$plugin")" ]] || echo "$plugin"
 	done
+	for plugin in "${USER_SCOPE_OFF_PLUGINS[@]}"; do
+		! jq -e --arg key "$plugin" '.enabledPlugins[$key] == true' "${CLAUDE_DIR}/settings.json" >/dev/null 2>&1 || echo "$plugin"
+	done
+	printf '%s' "$FAILED_OPTIONAL_PLUGINS"
 }
 
 # Runs from bootstrap.sh on every pulldot. This file holds every list, so its hash tells if a sync is due.
-# A failed install leaves no hash, so the next run tries again.
+# A failed step leaves no hash, so the next run tries again. So does a run without a terminal,
+# because it skips the questions about optional and unlisted plugins.
 cmd_sync_if_changed() {
-	local lists_hash missing_plugins
+	local lists_hash unsynced_plugins
 	lists_hash=$(shasum -a 256 <"${BASH_SOURCE[0]}")
 	if [[ -f "$SYNCED_LISTS_HASH_FILE" && "$(cat "$SYNCED_LISTS_HASH_FILE")" == "$lists_hash" ]]; then
-		echo "Claude plugin lists unchanged. For plugin updates, run: claude-sync reinstall"
+		echo "Claude plugin lists unchanged. For plugin updates and optional plugins, run: claude-sync reinstall"
 		return
 	fi
 	cmd_reinstall
-	missing_plugins=$(list_missing_plugins)
-	if [[ -n "$missing_plugins" ]]; then
-		echo "  ! not installed, so the next bootstrap.sh tries again:" $missing_plugins
+	unsynced_plugins=$(list_unsynced_plugins)
+	if [[ -n "$unsynced_plugins" ]]; then
+		echo "  ! not synced, so the next bootstrap.sh tries again:" $unsynced_plugins
 		return
 	fi
+	has_terminal || return 0
 	echo "$lists_hash" >"$SYNCED_LISTS_HASH_FILE"
 }
 

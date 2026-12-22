@@ -166,7 +166,7 @@ pullbrewfile   # pull, install packages from config/Brewfile, then run mise inst
 
 The file `tools/dotsync.sh` defines these commands. `.zshrc` sources that file.
 
-`pulldot` syncs the Claude plugins only when `config/claude/scripts/claude-sync.sh` changed. To get plugin updates at any time, run `claude-sync reinstall`.
+`pulldot` syncs the Claude plugins only when `config/claude/scripts/claude-sync.sh` changed. To get plugin updates or an optional plugin at any time, run `claude-sync reinstall`.
 
 The hookify plugin is off by default, because it starts Python before and after every tool call. A project with hookify rules turns it on in its own `.claude/settings.json`.
 

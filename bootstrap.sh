@@ -128,7 +128,7 @@ fi
 
 # Push access: pushdot supplies its own credential per-push (see tools/dotsync.sh),
 # so it just needs `gh` present and logged into the 21-BreakinCode account.
-if ! command -v gh &>/dev/null; then
+if [[ ! -x /opt/homebrew/bin/gh ]]; then # not command -v: ~/.local/bin/gh is only the account wrapper
   echo "  ! gh CLI not found — install it and run 'gh auth login' before pushdot can push."
 fi
 

@@ -30,7 +30,8 @@ check() { local label="$1"; shift; if "$@"; then echo "PASS $label"; else echo "
 bootstrap() { # prints the number of claude calls
   : >"$CLAUDE_CALLS"
   env -i HOME="$TEST_HOME" CLAUDE_CALLS="$CLAUDE_CALLS" PATH="$STUBS:/opt/homebrew/bin:/usr/bin:/bin" \
-    bash "$TEST_REPO/bootstrap.sh" </dev/null >"$TEST_HOME/out" 2>&1 || { echo "bootstrap.sh failed:" >&2; tail -5 "$TEST_HOME/out" >&2; }
+    CLAUDE_SYNC_APPIER_CC_PLUGINS=n CLAUDE_SYNC_CS_ADS_INSIGHT=n \
+    python3 -c 'import pty, sys; sys.exit(pty.spawn(sys.argv[1:]) >> 8)' bash "$TEST_REPO/bootstrap.sh" </dev/null >"$TEST_HOME/out" 2>&1 || { echo "bootstrap.sh failed:" >&2; tail -5 "$TEST_HOME/out" >&2; }
   wc -l <"$CLAUDE_CALLS" | tr -d ' '
 }
 finished() { grep -q '^Done\.' "$TEST_HOME/out"; }
