@@ -100,7 +100,7 @@ INSTALLED_JSON="${CLAUDE_DIR}/plugins/installed_plugins.json"
 MARKETPLACES_DIR="${CLAUDE_DIR}/plugins/marketplaces"
 MARKETPLACE_PULL_TIMEOUT_SECONDS=30
 LOCAL_PLUGINS_DIR="${CLAUDE_DIR}/plugins/local"
-FAILED_OPTIONAL_PLUGINS=""
+UNSYNCED_OPTIONAL_PLUGINS=""
 SYNCED_LISTS_HASH_FILE="${CLAUDE_DIR}/plugins/.claude-sync-lists.sha256"
 
 # ── Helpers ──────────────────────────────────────────────────────
@@ -254,6 +254,10 @@ cleanup_unlisted_plugins() {
 	done
 }
 
+is_on_at_user_scope() {
+	jq -e --arg key "$1" '.enabledPlugins[$key] == true' "${CLAUDE_DIR}/settings.json" >/dev/null 2>&1
+}
+
 install_optional() {
 	for entry in "${OPTIONAL_MARKETPLACES[@]}"; do
 		local key="${entry%%|*}"
@@ -265,10 +269,11 @@ install_optional() {
 			claude plugin marketplace add "$repo" 2>/dev/null || true
 			for p in $plugins; do
 				claude plugin install "$p" 2>/dev/null || true
-				[[ -n "$(get_installed_version "$p")" ]] || FAILED_OPTIONAL_PLUGINS+="$p"$'\n'
+				[[ -n "$(get_installed_version "$p")" ]] || UNSYNCED_OPTIONAL_PLUGINS+="$p"$'\n'
 				# Work plugins stay off at user scope; settings.appier-cs.json enables them per work repo.
 				if [[ "$key" == "appier-cc-plugins" ]]; then
 					claude plugin disable "$p" --scope user 2>/dev/null || true
+					! is_on_at_user_scope "$p" || UNSYNCED_OPTIONAL_PLUGINS+="$p"$'\n'
 				fi
 			done
 		fi
@@ -406,9 +411,9 @@ list_unsynced_plugins() {
 		[[ -n "$(get_installed_version "$plugin")" ]] || echo "$plugin"
 	done
 	for plugin in "${USER_SCOPE_OFF_PLUGINS[@]}"; do
-		! jq -e --arg key "$plugin" '.enabledPlugins[$key] == true' "${CLAUDE_DIR}/settings.json" >/dev/null 2>&1 || echo "$plugin"
+		! is_on_at_user_scope "$plugin" || echo "$plugin"
 	done
-	printf '%s' "$FAILED_OPTIONAL_PLUGINS"
+	printf '%s' "$UNSYNCED_OPTIONAL_PLUGINS"
 }
 
 # Runs from bootstrap.sh on every pulldot. This file holds every list, so its hash tells if a sync is due.
