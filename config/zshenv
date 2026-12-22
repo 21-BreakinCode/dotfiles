@@ -1,0 +1,9 @@
+# uv
+export PATH="$HOME/.local/bin:$PATH"
+
+# mise finds its tools under $HOME. Pin its folders, so a program that moves HOME does not download them again.
+if [[ -d "$HOME/.local/share/mise" ]]; then
+  export MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}"
+  export MISE_CONFIG_DIR="${MISE_CONFIG_DIR:-$HOME/.config/mise}"
+  export MISE_CACHE_DIR="${MISE_CACHE_DIR:-$HOME/Library/Caches/mise}"
+fi

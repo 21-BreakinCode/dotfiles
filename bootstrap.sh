@@ -29,6 +29,7 @@ link() {
 
 echo "Linking dotfiles..."
 link "config/zshrc"                      "~/.zshrc"
+link "config/zshenv"                     "~/.zshenv"
 link "config/ghostty-config"              "~/.config/ghostty/config"
 link "config/starship.toml"               "~/.config/starship.toml"
 link "config/mise-config.toml"            "~/.config/mise/config.toml"
