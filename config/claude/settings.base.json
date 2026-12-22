@@ -4,7 +4,12 @@
     "command": "~/.claude/scripts/statusline.sh",
     "padding": 0
   },
-  "autoCompactWindow": 250000,
+  "autoCompactWindow": 800000,
+  "cleanupPeriodDays": 120,
+  "theme": "dark",
+  "tui": "fullscreen",
+  "editorMode": "normal",
+  "agentPushNotifEnabled": true,
   "bashOutputMaxChars": 12000,
   "skillOverrides": {
     "claude-api": "name-only",
@@ -144,6 +149,7 @@
     ]
   },
   "env": {
+    "CLAUDE_CODE_FORK_SUBAGENT": "0",
     "PLANNOTATOR_INBOX_NOTES": "0",
     "PLANNOTATOR_INBOX_CONNECT": "0",
     "SIMPLE_ENGLISH_LINT_EXCLUDE": "*/wStack/Tasks/*/work/*-notes.md"
