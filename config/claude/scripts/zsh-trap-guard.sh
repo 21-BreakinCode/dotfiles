@@ -16,11 +16,12 @@ modifier_trap='\$[A-Za-z_][A-Za-z0-9_]*:[acehlqrstuAPQ][A-Za-z0-9_/-]'
 # Most calls hold neither, so they start no other program.
 [[ "$input" =~ $modifier_trap || "$input" == *PIPESTATUS* ]] || exit 0
 
-# Text that zsh does not expand is no trap: '...', a heredoc with a quoted delimiter, and what bash -c or a bash heredoc runs.
+# Text that zsh does not expand is no trap: '...', a comment, an escaped dollar, a heredoc with a quoted delimiter, and what
+# bash -c or a bash heredoc runs.
 expanded_text="$(jq -r 'select(.tool_name == "Bash") | .tool_input.command // empty' <<<"$input" | perl -0777 -pe '
   s/<<-?\s*(["\x27])(\w+)\1.*?\n\s*\2(?=\n|\z)//gs;
   s/\b(?:ba)?sh\s+(?:-\S+\s+)*-\w*c\s+(?:"(?:[^"\\]|\\.)*"|\x27[^\x27]*\x27)//gs;
-  s/\x27[^\x27]*\x27//gs;')"
+  s/("(?:[^"\\]|\\.)*")|\x27[^\x27]*\x27|\\.|(?<!\S)#[^\n]*/($1 \/\/ "") =~ s{\\.}{}gsr/gse;')"
 
 deny() {
   jq -n --arg reason "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $reason}}'

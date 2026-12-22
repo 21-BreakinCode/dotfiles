@@ -47,6 +47,13 @@ allows $'cat > run.sh <<\'EOF\'\necho "${PIPESTATUS[0]}" "$C:catalog"\nEOF'
 allows "bash -c 'false | true; echo \"\${PIPESTATUS[0]}\"'"
 allows 'echo "${pipestatus[1]}"'
 allows 'ls'
+# zsh expands none of these: an escaped dollar and a comment.
+allows 'ssh h "export PATH=\$PATH:sbin"'
+allows 'echo "\$x:abc"'
+allows 'ls # $ref:catalog'
+denies 'echo "it'"'"'s # $ref:catalog"'
+denies 'ls # a note
+git show $ref:catalog'
 check "a bash user is never stopped" "" "$(decide 'echo $PIPESTATUS' /bin/bash)"
 check "the refusal names the fix" "yes" "$(jq -n '{tool_name: "Bash", tool_input: {command: "git show $C:catalog"}}' | env -u CLAUDE_CODE_SHELL SHELL=/bin/zsh bash "$guard" | grep -qF '${C}:' && echo yes)"
 check "broken input fails open" 0 "$(printf 'PIPESTATUS {' | SHELL=/bin/zsh bash "$guard" >/dev/null 2>&1; echo $?)"
