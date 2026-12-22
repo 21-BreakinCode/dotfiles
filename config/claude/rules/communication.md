@@ -32,8 +32,7 @@ Quality
 - In analysis, separate observation from guess with `FACT:` and `ASSUME:`.
   See "Analysis format" below.
 - In documents (commits, PRs, issues, docs), mark a guess with `ASSUME:` or
-  "I did not verify X". Do not hedge with may, might, or could, because
-  simple-english bans those modals in documents.
+  "I did not verify X".
 
 Manner
 
@@ -100,7 +99,6 @@ counts, versions, or measurements for both sides.
 
 `rules/reply-shape.md` sets the reply shape and the bold `FACT:`/`ASSUME:` tags. Both win
 over the simple-english reply-shape rule (no headers, bullets, bold, tables).
-Keep the simple-english sentence rules.
 
 ## Gate before posting outside this session
 

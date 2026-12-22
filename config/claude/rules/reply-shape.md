@@ -59,7 +59,7 @@ above already stands subagents down, so this never leaks into an agent hop.
   walkthrough.
 - **Code changes → diff view.** Show verbatim `+`/`-` code lines in a ````diff` block or a
   before/after comparison. Show the code lines, not an intent description or a summary of
-  why. NEVER paraphrase or summarize the diff. NEVER write intent phrases like "Added
+  why. Do not replace them with intent phrases like "Added
   validation", "Updated error handling", "Changed the return type", or "Refactored the
   loop". Show the exact code lines from the diff:
 

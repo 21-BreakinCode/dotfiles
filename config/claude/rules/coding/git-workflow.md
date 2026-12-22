@@ -17,7 +17,7 @@ Types: feat, fix, refactor, docs, test, chore, perf, ci
 
 ## Merging
 
-when using gh cli to merge ALWAYS use `gh pr merge $NUM --merge` merge action. do NOT use squash
+When you merge with the gh cli, use `gh pr merge $NUM --merge`, not squash.
 
 ## Pull Request Workflow
 
