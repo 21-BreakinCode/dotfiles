@@ -6,6 +6,7 @@ Do not edit it by hand. Run the script again after you change `bootstrap.sh`.
 | Repository file | Linked to |
 | --- | --- |
 | `config/zshrc` | `~/.zshrc` |
+| `config/zshenv` | `~/.zshenv` |
 | `config/ghostty-config` | `~/.config/ghostty/config` |
 | `config/starship.toml` | `~/.config/starship.toml` |
 | `config/mise-config.toml` | `~/.config/mise/config.toml` |
