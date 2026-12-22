@@ -36,4 +36,17 @@ echo '{"model":"y"}' >"$settings"
 copy_moved_plugin_settings
 assert_eq '{"model":"y"}' "$(jq -c . "$settings")" "no old settings leaves the file unchanged"
 
+reinstall_runs=0
+cmd_reinstall() { reinstall_runs=$((reinstall_runs + 1)); }
+record_installed() { mkdir -p "$(dirname "$INSTALLED_JSON")"; printf '%s\n' "$@" | jq -Rn '{plugins: ([inputs | {(.): [{scope:"user",version:"1"}]}] | add)}' >"$INSTALLED_JSON"; }
+record_installed "${PLUGINS[@]:1}"
+cmd_sync_if_changed >/dev/null; cmd_sync_if_changed >/dev/null
+assert_eq 2 "$reinstall_runs" "a missing plugin makes the next run sync again"
+record_installed "${PLUGINS[@]}"
+cmd_sync_if_changed >/dev/null; cmd_sync_if_changed >/dev/null
+assert_eq 3 "$reinstall_runs" "unchanged lists skip the sync"
+echo old >"$SYNCED_LISTS_HASH_FILE"; cmd_sync_if_changed >/dev/null
+assert_eq 4 "$reinstall_runs" "changed lists sync again"
+assert_eq 1 "$(printf '%s\n' "${USER_SCOPE_OFF_PLUGINS[@]}" | grep -c '^hookify@')" "hookify is off at user scope"
+
 [[ $failures -eq 0 ]] && echo "claude-sync tests passed" || { echo "$failures failure(s)"; exit 1; }
