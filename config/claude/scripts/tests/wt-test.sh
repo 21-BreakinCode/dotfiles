@@ -595,6 +595,26 @@ test_guard_fail_open() {
   assert_eq "0:" "$rc:$out" "bad json tool"
 }
 
+test_guard_starts_no_jq_for_bash_without_git() {
+  local repo input; repo="$(make_repo)"
+  input="$(tool_json "$repo" Bash command "ls -la")"
+  [[ "$input" != *git* ]] || { echo "  the temp path holds git, so this test cannot run" >&2; exit 1; }
+  printf '#!/bin/bash\necho called >>"$TEST_TMP/jq-calls"\n' >"$TEST_TMP/bin/jq"; chmod +x "$TEST_TMP/bin/jq"
+  assert_eq "" "$(guard_run tool "$input")" "allowed"
+  assert_fails "jq not called" test -e "$TEST_TMP/jq-calls"
+}
+
+test_guard_fast_path_leaves_edits_alone() {
+  local repo input; repo="$(make_repo)"
+  input="$(jq -nc --arg cwd "$repo" --arg path "$repo/a.txt" '{cwd:$cwd,session_id:"s1",tool_name:"Edit",tool_input:{file_path:$path,new_string:"say \"Bash\" here"}}')"
+  [[ "$(guard_run tool "$input" | deny_reason)" == *EnterWorktree* ]] || exit 1
+}
+
+test_guard_reads_whole_command() {
+  local repo; repo="$(make_repo)"
+  [[ "$(guard_run tool "$(tool_json "$repo" Bash command $'echo a\n\037\ngit commit -m x')" | deny_reason)" == *EnterWorktree* ]] || exit 1
+}
+
 test_guard_speed() {
   local repo mode input start_ms end_ms average_ms i; repo="$(make_repo)"
   for mode in prompt tool; do

@@ -7,9 +7,14 @@ _zcache_eval() {
   shift 2
   local cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/${name}.zsh"
   [[ ! -x $binary ]] && return
-  if [[ ! -s $cache || $binary -nt $cache ]]; then
+  if [[ ! -s $cache || $binary -nt $cache || ( $name == starship-stored-prompt && ~/.config/starship.toml -nt $cache ) ]]; then
     [[ -d ${cache:h} ]] || mkdir -p "${cache:h}"
     "$binary" "$@" > "$cache" 2>/dev/null || { rm -f "$cache"; return }
+    # The starship init runs starship for the continuation prompt in every shell. Store its answer instead.
+    if [[ $name == starship-stored-prompt ]]; then
+      local continuation_prompt="$(STARSHIP_SHELL=zsh "$binary" prompt --continuation 2>/dev/null)"
+      print -r -- "$(sed '/^PROMPT2=/d' "$cache")"$'\n'"PROMPT2=${(qq)continuation_prompt}" >| "$cache"
+    fi
   fi
   source "$cache"
 }
@@ -20,14 +25,11 @@ _zcache_eval brew /opt/homebrew/bin/brew shellenv
 cleanzshcache() {
   local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
   rm -rf "$cache_dir"
-  rm -f "$HOME"/.zcompdump*
+  rm -f "$HOME"/.zcompdump*(N)
   echo "Cleared $cache_dir and ~/.zcompdump*. Next shell will rebuild."
 }
 
 typeset -U path PATH  # dedupe PATH entries
-
-# theme
-ZSH_THEME="robbyrussell"
 
 # export MANPATH="/usr/local/man:$MANPATH"
 export HOMEBREW_NO_AUTO_UPDATE=1
@@ -48,7 +50,18 @@ source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 
 # Completion system — must precede fzf/mise/zoxide cached inits that call compdef
-autoload -Uz compinit && compinit
+# Each zsh version has its own dump: the macOS zsh and the Homebrew zsh would rebuild a shared one in turn.
+# The full check for new completions runs once a day. For a new one today, run cleanzshcache.
+autoload -Uz compinit
+_completion_dump="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump-$ZSH_VERSION"
+_dump_from_last_24_hours=($_completion_dump(Nmh-24))
+if (( $#_dump_from_last_24_hours )); then
+  compinit -C -d "$_completion_dump"
+else
+  mkdir -p "${_completion_dump:h}"
+  compinit -d "$_completion_dump" && touch "$_completion_dump"
+fi
+unset _completion_dump _dump_from_last_24_hours
 
 _zcache_eval fzf /opt/homebrew/bin/fzf --zsh
 
@@ -56,19 +69,7 @@ _zcache_eval fzf /opt/homebrew/bin/fzf --zsh
 export PATH="$HOME/.local/share/mise/shims:$PATH"
 _zcache_eval mise /opt/homebrew/bin/mise activate zsh
 
-_zcache_eval starship /opt/homebrew/bin/starship init zsh
-
-# Which plugins would you like to load?
-# Standard plugins can be found in $ZSH/plugins/
-# Custom plugins may be added to $ZSH_CUSTOM/plugins/
-# Example format: plugins=(rails git textmate ruby lighthouse)
-# Add wisely, as too many plugins slow down shell startup.
-
-plugins=(
-    git
-    zsh-autosuggestions
-    zsh-syntax-highlighting
-)
+_zcache_eval starship-stored-prompt /opt/homebrew/bin/starship init zsh
 
 # User configuration
 # Preferred editor for local and remote sessions
@@ -171,26 +172,8 @@ zle -N edit-command-line
 # Bind it to Ctrl+X Ctrl+E
 bindkey '^X^E' edit-command-line
 
-# Added by cua-driver-rs installer — see https://github.com/trycua/cua
-export PATH="$HOME/.local/bin:$PATH"
-
-
 # claude code patch 
 export CLAUDE_CODE_FORK_SUBAGENT=0
 
 # Appier pushdot config
 APPIER_CONFIG_DIR=~/Projects/Appier/william-hung-appier/claude-appier-config
-
-
-# gh CLI: use the personal GitHub account under ~/Projects/breakincode, the active gh account elsewhere.
-# Git itself picks the key by folder in gitconfig; gh has one active account, so set GH_TOKEN per folder.
-_gh_account_by_dir() {
-  if [[ "${PWD:l}/" == "${HOME:l}/projects/breakincode/"* ]]; then
-    [[ -n "$_GH_PERSONAL" ]] || { export GH_TOKEN="$(gh auth token --user 21-BreakinCode 2>/dev/null)"; _GH_PERSONAL=1; }
-  elif [[ -n "$_GH_PERSONAL" ]]; then
-    unset GH_TOKEN _GH_PERSONAL
-  fi
-}
-autoload -Uz add-zsh-hook
-add-zsh-hook chpwd _gh_account_by_dir
-_gh_account_by_dir

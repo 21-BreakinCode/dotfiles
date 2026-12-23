@@ -68,6 +68,7 @@ link "config/claude/CLAUDE.md"            "~/.claude/CLAUDE.md"
 link "config/claude/rules"                "~/.claude/rules"
 link "config/claude/scripts"              "~/.claude/scripts"
 link "config/claude/scripts/wt"           "~/.local/bin/wt"
+link "config/bin/gh"                      "~/.local/bin/gh"
 link "config/nvim"                        "~/.config/nvim"
 link "config/gitconfig"                   "~/.gitconfig"
 link "config/gitconfig-breakincode"       "~/.gitconfig-breakincode"
@@ -84,13 +85,8 @@ for stale in "$HOME"/.answer-me-with-html/themes/*.json; do
 done
 
 # Claude Code rewrites ~/.claude/settings.json itself, so merge the synced keys
-# into it instead of linking it. Keys from the repo file win; the rest stay.
-CLAUDE_SETTINGS="$HOME/.claude/settings.json"
-CLAUDE_SETTINGS_BASE="$REPO_DIR/config/claude/settings.base.json"
-mkdir -p "$(dirname "$CLAUDE_SETTINGS")"
-[[ -s "$CLAUDE_SETTINGS" ]] || echo '{}' > "$CLAUDE_SETTINGS"
-merged_settings="$(jq -s '.[0] * .[1]' "$CLAUDE_SETTINGS" "$CLAUDE_SETTINGS_BASE")"
-printf '%s\n' "$merged_settings" > "$CLAUDE_SETTINGS"
+# into it instead of linking it.
+"$REPO_DIR/tools/merge-claude-settings.sh" "$REPO_DIR/config/claude/settings.base.json" "$HOME/.claude/settings.json"
 echo "  merged config/claude/settings.base.json into ~/.claude/settings.json"
 
 # .zsh-custom stays local-only — never synced, just seeded so the guarded
@@ -120,23 +116,11 @@ if command -v herdr &>/dev/null && [[ ! -d "$HOME/.agents/skills/herdr" ]]; then
   fi
 fi
 
-# Herdr mod helpers are per-machine binaries (gitignored), built from config/herdr-app/helpers.
-for helper_build in "branch-pr herdr-pr" "branch-jira herdr-jira"; do
-  read -r helper_mod helper_bin <<< "$helper_build"
-  helper_out="$REPO_DIR/config/herdr-app/mods/$helper_mod/bin/$helper_bin"
-  [[ -x "$helper_out" ]] && continue
-  if command -v go &>/dev/null; then
-    go -C "$REPO_DIR/config/herdr-app/helpers/$helper_mod" build -o "$helper_out" . \
-      && echo "  built $helper_mod helper"
-  else
-    echo "  ! go not found — skipping the $helper_mod helper. Install Go, then rerun bootstrap.sh."
-  fi
-done
+"$REPO_DIR/tools/build-herdr-helpers.sh"
 
-# Claude plugins — idempotent sync with interactive prompts for optional ones.
+# Claude plugins — synced when the lists in claude-sync.sh changed since the last full sync on this Mac.
 if command -v claude &>/dev/null; then
-  echo "Syncing Claude plugins..."
-  "$REPO_DIR/config/claude/scripts/claude-sync.sh" reinstall
+  "$REPO_DIR/config/claude/scripts/claude-sync.sh" sync-if-changed
 else
   echo "  ! claude CLI not found — skipping plugin sync."
   echo "    Install Claude Code, then run: claude-sync reinstall"
@@ -144,7 +128,7 @@ fi
 
 # Push access: pushdot supplies its own credential per-push (see tools/dotsync.sh),
 # so it just needs `gh` present and logged into the 21-BreakinCode account.
-if ! command -v gh &>/dev/null; then
+if [[ ! -x /opt/homebrew/bin/gh ]]; then # not command -v: ~/.local/bin/gh is only the account wrapper
   echo "  ! gh CLI not found — install it and run 'gh auth login' before pushdot can push."
 fi
 

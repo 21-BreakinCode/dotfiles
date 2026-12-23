@@ -72,6 +72,8 @@ RETIRED_MARKETPLACES=(
 # Kept off at user scope on every sync, still installed. The @synced keys are the
 # claude.ai copies of plugins that PLUGINS installs from a marketplace. The official
 # plugins had no use in 30 days and add their agent and skill listings to every call.
+# hookify starts Python before and after every tool call, so a project with hookify rules turns it on
+# in its own .claude/settings.json.
 USER_SCOPE_OFF_PLUGINS=(
 	"diagram-design@synced"
 	"simple-english@synced"
@@ -79,6 +81,7 @@ USER_SCOPE_OFF_PLUGINS=(
 	"code-simplifier@claude-plugins-official"
 	"claude-code-setup@claude-plugins-official"
 	"context7@claude-plugins-official"
+	"hookify@claude-plugins-official"
 )
 
 # Optional marketplaces — prompted at install/reinstall time.
@@ -97,6 +100,8 @@ INSTALLED_JSON="${CLAUDE_DIR}/plugins/installed_plugins.json"
 MARKETPLACES_DIR="${CLAUDE_DIR}/plugins/marketplaces"
 MARKETPLACE_PULL_TIMEOUT_SECONDS=30
 LOCAL_PLUGINS_DIR="${CLAUDE_DIR}/plugins/local"
+UNSYNCED_OPTIONAL_PLUGINS=""
+SYNCED_LISTS_HASH_FILE="${CLAUDE_DIR}/plugins/.claude-sync-lists.sha256"
 
 # ── Helpers ──────────────────────────────────────────────────────
 
@@ -225,7 +230,8 @@ cleanup_unlisted_plugins() {
 	local unlisted_plugins=() plugin_key
 	while IFS= read -r plugin_key; do
 		[[ "$plugin_key" == *@local ]] && continue
-		printf '%s\n' "${wanted_plugins[@]}" | grep -qxF "$plugin_key" && continue
+		# Not grep -q: it stops reading early, printf then fails, and pipefail calls a wanted plugin unlisted.
+		printf '%s\n' "${wanted_plugins[@]}" | grep -xF "$plugin_key" >/dev/null && continue
 		unlisted_plugins+=("$plugin_key")
 	done < <(jq -r '.plugins | to_entries[] | select(any(.value[]; .scope == "user")) | .key' "$INSTALLED_JSON" 2>/dev/null)
 	[[ ${#unlisted_plugins[@]} -eq 0 ]] && return
@@ -248,6 +254,10 @@ cleanup_unlisted_plugins() {
 	done
 }
 
+is_on_at_user_scope() {
+	jq -e --arg key "$1" '.enabledPlugins[$key] == true' "${CLAUDE_DIR}/settings.json" >/dev/null 2>&1
+}
+
 install_optional() {
 	for entry in "${OPTIONAL_MARKETPLACES[@]}"; do
 		local key="${entry%%|*}"
@@ -259,9 +269,11 @@ install_optional() {
 			claude plugin marketplace add "$repo" 2>/dev/null || true
 			for p in $plugins; do
 				claude plugin install "$p" 2>/dev/null || true
+				[[ -n "$(get_installed_version "$p")" ]] || UNSYNCED_OPTIONAL_PLUGINS+="$p"$'\n'
 				# Work plugins stay off at user scope; settings.appier-cs.json enables them per work repo.
 				if [[ "$key" == "appier-cc-plugins" ]]; then
 					claude plugin disable "$p" --scope user 2>/dev/null || true
+					! is_on_at_user_scope "$p" || UNSYNCED_OPTIONAL_PLUGINS+="$p"$'\n'
 				fi
 			done
 		fi
@@ -390,6 +402,40 @@ cmd_reinstall() {
 	fi
 }
 
+has_terminal() { [[ -t 0 ]]; }
+
+# Prints each plugin whose state on this Mac differs from the lists: not installed, or on at user scope against the off list.
+list_unsynced_plugins() {
+	local plugin
+	for plugin in "${PLUGINS[@]}"; do
+		[[ -n "$(get_installed_version "$plugin")" ]] || echo "$plugin"
+	done
+	for plugin in "${USER_SCOPE_OFF_PLUGINS[@]}"; do
+		! is_on_at_user_scope "$plugin" || echo "$plugin"
+	done
+	printf '%s' "$UNSYNCED_OPTIONAL_PLUGINS"
+}
+
+# Runs from bootstrap.sh on every pulldot. This file holds every list, so its hash tells if a sync is due.
+# A failed step leaves no hash, so the next run tries again. So does a run without a terminal,
+# because it skips the questions about optional and unlisted plugins.
+cmd_sync_if_changed() {
+	local lists_hash unsynced_plugins
+	lists_hash=$(shasum -a 256 <"${BASH_SOURCE[0]}")
+	if [[ -f "$SYNCED_LISTS_HASH_FILE" && "$(cat "$SYNCED_LISTS_HASH_FILE")" == "$lists_hash" ]]; then
+		echo "Claude plugin lists unchanged. For plugin updates and optional plugins, run: claude-sync reinstall"
+		return
+	fi
+	cmd_reinstall
+	unsynced_plugins=$(list_unsynced_plugins)
+	if [[ -n "$unsynced_plugins" ]]; then
+		echo "  ! not synced, so the next bootstrap.sh tries again:" $unsynced_plugins
+		return
+	fi
+	has_terminal || return 0
+	echo "$lists_hash" >"$SYNCED_LISTS_HASH_FILE"
+}
+
 cmd_update() {
 	echo "Updating all plugins via 'claude plugin update'..."
 	echo ""
@@ -446,6 +492,7 @@ cmd_help() {
 	echo "Commands:"
 	echo "  install     Install all plugins (idempotent)"
 	echo "  reinstall   Only reinstall plugins with source changes, then offer to uninstall unlisted ones"
+	echo "  sync-if-changed  Run reinstall only when the plugin lists changed since the last full sync"
 	echo "  update      Update all plugins via 'claude plugin update'"
 	echo "  remove      Remove a plugin (claude-sync remove <name>)"
 	echo "  help        Show this help"
@@ -460,6 +507,7 @@ main() {
 	case "$command" in
 	install) cmd_install ;;
 	reinstall) cmd_reinstall ;;
+	sync-if-changed) cmd_sync_if_changed ;;
 	update) cmd_update ;;
 	remove) cmd_remove "$@" ;;
 	help | *) cmd_help ;;

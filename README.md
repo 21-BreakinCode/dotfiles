@@ -90,7 +90,7 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/21-BreakinCode/dotfiles/ma
 The command does the following:
 
 - It clones the repository to `~/Projects/breakincode/dotfiles`.
-- It links each file listed in [FILE_MAP.md](docs/FILE_MAP.md) into place.
+- It links the files of this repository into place. The `link` lines of [bootstrap.sh](bootstrap.sh) name each file and its place.
 - If the machine does not have Homebrew, it installs Homebrew.
 - It installs herdr.
 - If the folder `~/.zsh-custom/` is missing, it creates the folder.
@@ -118,8 +118,9 @@ a repository outside these two folders.
   `config/gitconfig` sends it to the `github-breakincode` host of `config/ssh-config`.
   So a clone outside `~/Projects/breakincode/`, such as a Claude Code plugin install,
   can read the private repositories.
-- gh has one active account. The `chpwd` hook `_gh_account_by_dir` in `config/zshrc`
-  sets `GH_TOKEN` to the `21-BreakinCode` login under `~/Projects/breakincode/`.
+- gh has one active account. `config/bin/gh`, linked to `~/.local/bin/gh`, uses the `21-BreakinCode`
+  login inside a repository under `~/Projects/breakincode/`, and in a worktree of one. Scripts and
+  Claude Code use it too. A `GH_TOKEN` that is already set wins.
 - Name each folder under `~/Projects/breakincode/` like its GitHub repository, with
   no subfolders.
 
@@ -129,8 +130,8 @@ account, look at the folder and the remote first.
 ## Claude Code statusline
 
 Claude Code writes to `~/.claude/settings.json` itself, so this repo does not link it.
-`bootstrap.sh` merges `config/claude/settings.base.json` into it with `jq` instead.
-Keys from the repo file win, and every other key stays. The repo file holds these keys:
+`tools/merge-claude-settings.sh`, which `bootstrap.sh` runs, merges `config/claude/settings.base.json` into it instead.
+Keys from the repo file win, and every other key stays. A key that you remove from the repo file also leaves each Mac, unless that Mac changed its value. The repo file holds these keys:
 
 - `statusLine` runs `~/.claude/scripts/statusline.sh`.
 - `autoCompactWindow` sets the compaction window to 800000 tokens. A window that `/autocompact` saves for one model, under `modelSettings`, wins over it.
@@ -157,12 +158,16 @@ On a new computer, log in to gh as `william-hung-appier`, then run `pulldot` and
 ## Every day
 
 ```bash
-pushdot        # rebuild FILE_MAP.md, commit, and push local edits, then the Appier Claude files
+pushdot        # commit and push local edits, then the Appier Claude files
 pulldot        # pull the latest version, run bootstrap.sh again, then ask about the Appier Claude files
 pushbrewfile   # merge installed packages into config/Brewfile, commit, and push
 pullbrewfile   # pull, install packages from config/Brewfile, then run mise install
 ```
 
 The file `tools/dotsync.sh` defines these commands. `.zshrc` sources that file.
+
+`pulldot` syncs the Claude plugins only when `config/claude/scripts/claude-sync.sh` changed. To get plugin updates or an optional plugin at any time, run `claude-sync reinstall`.
+
+The hookify plugin is off by default, because it starts Python before and after every tool call. A project with hookify rules turns it on in its own `.claude/settings.json`.
 
 After `pulldot`, read [removed-tools.md](docs/removed-tools.md). It lists each tool that this repository removed, and the commands that delete its leftover files on your Mac.
