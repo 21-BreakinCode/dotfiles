@@ -32,6 +32,7 @@ PLUGINS=(
 	# official: superpowers
 	# workflow (21-BreakinCode)
 	"autoresearch@21-cc-plugins"
+	"clean-code-naming@21-cc-plugins"
 	"code-reviewer@21-cc-plugins"
 	"obsidian-kit@21-cc-plugins"
 	# language
