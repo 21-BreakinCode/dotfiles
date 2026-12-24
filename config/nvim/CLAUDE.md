@@ -131,6 +131,7 @@ Current custom plugins in `lua/plugins/`:
 - `color-scheme.lua` - Dracula theme with transparency
 - `cspell.lua` - Spell checking integration
 - `incline.lua` - Floating statuslines
+- `markdownlint.lua` - Markdown lint rules from `.markdownlint.yaml`, run once through nvim-lint
 - `snacks.lua` - Collection of QoL plugins (disabled scroll animation, custom dashboard)
 - `swagger.lua` - Swagger/OpenAPI support
 - `treesitter.lua` - Syntax highlighting with 40+ languages configured
