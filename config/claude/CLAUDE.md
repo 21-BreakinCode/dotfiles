@@ -15,7 +15,6 @@
 
 以闡明意圖為榮，以干涉步驟為恥。 → rules/coding/dev-principles.md §4
 以實測取證為榮，以口頭宣稱為恥 → rules/communication.md (Quality, Analysis format)
-以請示報批為榮，以擅自越權為恥。 → Core Principle 2, rules/coding/git-workflow.md
 以遇疑反問為榮，以盲目臆測為恥。 → rules/coding/dev-principles.md §1
 以獨立複核為榮，以自我粉飾為恥。 → rules/communication.md (Quality)
 以按需調度為榮，以盲目鋪張為恥。 → rules/coding/dev-principles.md §2
