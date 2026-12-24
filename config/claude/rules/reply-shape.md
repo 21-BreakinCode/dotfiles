@@ -40,9 +40,10 @@ above already stands subagents down, so this never leaks into an agent hop.
   call trees for runtime flow, component/file trees for structure, ASCII sequence diagrams
   for interactions, diffs for before/after changes, HTML artifacts for focused diagrams or
   infographics.
-- **Diagrams are always ASCII. Never use mermaid.** A plain chat reply cannot render mermaid
-  syntax as a picture, so it shows as raw source text. ASCII art in a fenced block always
-  renders as intended.
+- **A diagram inside a chat reply is ASCII. Never use mermaid.** A plain chat reply cannot
+  render mermaid syntax as a picture, so it shows as raw source text. ASCII art in a fenced
+  block always renders as intended. A diagram that needs more than ASCII goes to an HTML
+  artifact.
 - **Always fence the diagram** in a triple-backtick code block so monospace alignment
   survives. Unfenced ASCII is the failure mode. The columns drift, and it turns to noise.
 - **Keep it small.** Fit the diagram without horizontal scroll. Label nodes with real names.
