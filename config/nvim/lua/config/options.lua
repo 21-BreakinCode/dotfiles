@@ -17,3 +17,6 @@ vim.opt.relativenumber = false
 vim.opt.eol = true
 
 vim.opt.termguicolors = true
+
+-- "cjk" makes spell check skip Chinese, Japanese and Korean text
+vim.opt.spelllang = { "en", "cjk" }
