@@ -47,18 +47,26 @@ export function timeAgo(iso, now = Date.now()) {
 // The helper's plain words for a key that can't be used at all, which is worth a
 // whole panel rather than a line: nothing else can work until it's fixed.
 export function keyProblem(message) {
-  if (/JIRA_API_TOKEN are not all set/.test(message ?? ""))
+  const saveToken = 'vault kv patch "secret/project/cs/common/$(whoami)" atlassian_api_token=-';
+  if (/Vault could not be read/.test(message ?? ""))
+    return {
+      title: "Can't read Vault",
+      detail: `Your Vault login may have expired. Log in, then try again. ${message}`,
+      command: "vault login -method=oidc",
+    };
+  if (/atlassian_api_token are not both set/.test(message ?? ""))
     return {
       title: "No Jira credentials",
       detail:
-        "This panel reads JIRA_BASE_URL, JIRA_EMAIL and JIRA_API_TOKEN from your shell. Create an API token, export all three, then try again.",
-      command: "export JIRA_BASE_URL=https://…atlassian.net JIRA_EMAIL=… JIRA_API_TOKEN=…",
+        "Your Vault secret needs atlassian_email and atlassian_api_token. Create an API token, save it with this command (it reads the token from input), then try again.",
+      command: saveToken,
     };
-  if (/Jira rejected JIRA_EMAIL/.test(message ?? ""))
+  if (/Jira rejected atlassian_email/.test(message ?? ""))
     return {
       title: "Jira rejected the API token",
-      detail: "JIRA_EMAIL or JIRA_API_TOKEN isn't valid any more. Create a new token, export it, then try again.",
-      command: "export JIRA_API_TOKEN=…",
+      detail:
+        "atlassian_email or atlassian_api_token in Vault isn't valid any more. Create a new token, save it with this command (it reads the token from input), then try again.",
+      command: saveToken,
     };
   return null;
 }

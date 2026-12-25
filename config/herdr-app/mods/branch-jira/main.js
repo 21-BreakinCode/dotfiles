@@ -10,7 +10,7 @@
 //   views/list.js, detail.js, comments.js, worktrees.js   the drawing
 // jira/model.js says what the helper's answers mean; views/ui.js holds every look.
 // Git runs on the checkout's machine. Jira requests go through a local helper that
-// reads JIRA_BASE_URL, JIRA_EMAIL and JIRA_API_TOKEN; the mod never sees the token.
+// reads the email and API token from Vault; the mod never sees the token.
 import { View } from "gpui-kit";
 import { InputState, TextareaState } from "gpui-base";
 import { spaces, panes, nextCommand, layout, shared } from "herdr";

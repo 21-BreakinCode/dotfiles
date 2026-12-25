@@ -1,5 +1,5 @@
 // herdr-jira is a JSON bridge between the Herdr mod and Jira Cloud's REST API v3.
-// Credentials come only from JIRA_BASE_URL, JIRA_EMAIL and JIRA_API_TOKEN.
+// Credentials come only from the user's Vault secret, under vaultFolder.
 package main
 
 import (
@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	osuser "os/user"
 	"regexp"
 	"strings"
 	"time"
@@ -31,10 +32,13 @@ type Request struct {
 	Body        string   `json:"body"`
 }
 
+const jiraBaseURL = "https://appier.atlassian.net"
+const vaultFolder = "secret/project/cs/common/"
+
 type creds struct{ base, email, token string }
 
-var missingCreds = errors.New("JIRA_BASE_URL, JIRA_EMAIL and JIRA_API_TOKEN are not all set. Export them in your shell environment, then refresh.")
-var rejectedCreds = errors.New("Jira rejected JIRA_EMAIL / JIRA_API_TOKEN. Export a valid API token, then refresh.")
+var missingCreds = errors.New("atlassian_email and atlassian_api_token are not both set in Vault. Add them to your secret, then refresh.")
+var rejectedCreds = errors.New("Jira rejected atlassian_email / atlassian_api_token. Save a valid API token in Vault, then refresh.")
 var keyPattern = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9]*)-([1-9][0-9]*)$`)
 var idPattern = regexp.MustCompile(`^[0-9]+$`)
 
@@ -44,7 +48,7 @@ var readCreds = loadCreds
 
 // ── Transport and credential lookup ─────────────────────────────────────────
 
-// Never follow a redirect: the credentials go to JIRA_BASE_URL and nowhere else.
+// Never follow a redirect: the credentials go to jiraBaseURL and nowhere else.
 var client = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 func httpDo(ctx context.Context, c creds, method, path string, payload []byte) (int, []byte, error) {
@@ -70,28 +74,49 @@ func httpDo(ctx context.Context, c creds, method, path string, payload []byte) (
 	return res.StatusCode, raw, err
 }
 
-// GUI-launched apps often lack the shell's exports, so ask a login shell too.
 func loadCreds() (creds, error) {
-	vals := []string{os.Getenv("JIRA_BASE_URL"), os.Getenv("JIRA_EMAIL"), os.Getenv("JIRA_API_TOKEN")}
-	if vals[0] == "" || vals[1] == "" || vals[2] == "" {
+	account, err := osuser.Current()
+	if err != nil {
+		return creds{}, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	vault := exec.CommandContext(ctx, "vault", "kv", "get", "-format=json", vaultFolder+account.Username)
+	vault.Env = os.Environ()
+	// GUI-launched apps often lack the shell's exports, so ask a login shell too.
+	if os.Getenv("VAULT_ADDR") == "" {
 		shell := os.Getenv("SHELL")
 		if shell == "" {
 			shell = "/bin/sh"
 		}
-		// Startup files may print a greeting or wait for input: take the last three lines, within a limit.
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		out, err := exec.CommandContext(ctx, shell, "-lic", `printf '\n%s\n%s\n%s' "$JIRA_BASE_URL" "$JIRA_EMAIL" "$JIRA_API_TOKEN"`).Output()
-		if lines := strings.Split(string(out), "\n"); err == nil && len(lines) >= 3 {
-			vals = lines[len(lines)-3:]
+		// Startup files may print a greeting: take the last line.
+		out, err := exec.CommandContext(ctx, shell, "-lic", `printf '\n%s' "$VAULT_ADDR"`).Output()
+		if err != nil {
+			return creds{}, fmt.Errorf("Vault could not be read: no VAULT_ADDR from the login shell: %w", err)
 		}
+		lines := strings.Split(string(out), "\n")
+		vault.Env = append(vault.Env, "VAULT_ADDR="+strings.TrimSpace(lines[len(lines)-1]))
 	}
-	c := creds{strings.TrimRight(strings.TrimSpace(vals[0]), "/"), strings.TrimSpace(vals[1]), strings.TrimSpace(vals[2])}
-	if c.base == "" || c.email == "" || c.token == "" {
+	var reason bytes.Buffer
+	vault.Stderr = &reason
+	out, err := vault.Output()
+	if err != nil {
+		return creds{}, fmt.Errorf("Vault could not be read: %w: %s", err, strings.Join(strings.Fields(reason.String()), " "))
+	}
+	var secret struct {
+		Data struct {
+			Data struct {
+				Email string `json:"atlassian_email"`
+				Token string `json:"atlassian_api_token"`
+			} `json:"data"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(out, &secret); err != nil {
+		return creds{}, fmt.Errorf("Vault could not be read: %w", err)
+	}
+	c := creds{jiraBaseURL, strings.TrimSpace(secret.Data.Data.Email), strings.TrimSpace(secret.Data.Data.Token)}
+	if c.email == "" || c.token == "" {
 		return creds{}, missingCreds
-	}
-	if u, err := url.Parse(c.base); err != nil || u.Scheme != "https" || u.Host == "" {
-		return creds{}, errors.New("JIRA_BASE_URL must be an https:// URL such as https://example.atlassian.net")
 	}
 	return c, nil
 }

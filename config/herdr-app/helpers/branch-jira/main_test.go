@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	osuser "os/user"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -129,7 +130,7 @@ func TestCommentSendsADFAndCredentialErrorsSayWhatToDo(t *testing.T) {
 		}
 	}
 	readCreds = func() (creds, error) { return creds{}, missingCreds }
-	if _, err := handle(context.Background(), Request{Action: "viewer"}); err == nil || !strings.Contains(err.Error(), "JIRA_API_TOKEN") {
+	if _, err := handle(context.Background(), Request{Action: "viewer"}); err == nil || !strings.Contains(err.Error(), "atlassian_api_token") {
 		t.Fatalf("expected missing creds, got %v", err)
 	}
 	readCreds = func() (creds, error) { return testCreds, nil }
@@ -141,24 +142,49 @@ func TestCommentSendsADFAndCredentialErrorsSayWhatToDo(t *testing.T) {
 	}
 }
 
-func TestLoadCredsIgnoresAShellGreetingAndNeedsHTTPS(t *testing.T) {
+func fakeVault(t *testing.T, script string) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "vault"), []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+":/usr/bin:/bin")
+	t.Setenv("VAULT_ADDR", "https://vault.example.com")
+}
+
+func TestLoadCredsReadsTheUsersVaultSecret(t *testing.T) {
+	account, err := osuser.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fakeVault(t, `[ "$*" = "kv get -format=json secret/project/cs/common/`+account.Username+`" ] || exit 1
+[ "$VAULT_ADDR" = https://vault.example.com ] || exit 1
+echo '{"data":{"data":{"atlassian_email":"me@x","atlassian_api_token":"secret"}}}'
+`)
+	want := creds{"https://appier.atlassian.net", "me@x", "secret"}
+	if c, err := loadCreds(); err != nil || c != want {
+		t.Fatalf("got %v", err)
+	}
+
 	shell := filepath.Join(t.TempDir(), "shell.sh")
-	script := "#!/bin/sh\nJIRA_BASE_URL=https://x.atlassian.net/ JIRA_EMAIL=me@x JIRA_API_TOKEN=secret\necho Welcome back\neval \"$2\"\n"
+	script := "#!/bin/sh\nVAULT_ADDR=https://vault.example.com\necho Welcome back\neval \"$2\"\n"
 	if err := os.WriteFile(shell, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("JIRA_BASE_URL", "")
-	t.Setenv("JIRA_EMAIL", "")
-	t.Setenv("JIRA_API_TOKEN", "")
+	t.Setenv("VAULT_ADDR", "")
 	t.Setenv("SHELL", shell)
-	if c, err := loadCreds(); err != nil || c != (creds{"https://x.atlassian.net", "me@x", "secret"}) {
-		t.Fatalf("got %v", err)
+	if c, err := loadCreds(); err != nil || c != want {
+		t.Fatalf("with VAULT_ADDR only in the login shell: got %v", err)
 	}
-	t.Setenv("JIRA_BASE_URL", "http://x.atlassian.net")
-	t.Setenv("JIRA_EMAIL", "me@x")
-	t.Setenv("JIRA_API_TOKEN", "secret")
-	if _, err := loadCreds(); err == nil || !strings.Contains(err.Error(), "https") {
-		t.Fatalf("expected https error, got %v", err)
+}
+
+func TestLoadCredsSaysWhyVaultFailed(t *testing.T) {
+	fakeVault(t, "echo '* permission denied' >&2; exit 2\n")
+	if _, err := loadCreds(); err == nil || !strings.Contains(err.Error(), "Vault could not be read") || !strings.Contains(err.Error(), "permission denied") {
+		t.Fatalf("expected Vault's reason, got %v", err)
+	}
+	fakeVault(t, `echo '{"data":{"data":{"atlassian_email":"me@x"}}}'`)
+	if _, err := loadCreds(); err != missingCreds {
+		t.Fatalf("expected missing creds, got %v", err)
 	}
 }
 
