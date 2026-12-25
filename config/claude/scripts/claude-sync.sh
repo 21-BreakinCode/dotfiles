@@ -270,12 +270,9 @@ install_optional() {
 			claude plugin marketplace add "$repo" 2>/dev/null || true
 			for p in $plugins; do
 				claude plugin install "$p" 2>/dev/null || true
-				[[ -n "$(get_installed_version "$p")" ]] || UNSYNCED_OPTIONAL_PLUGINS+="$p"$'\n'
-				# Work plugins stay off at user scope; settings.appier-cs.json enables them per work repo.
-				if [[ "$key" == "appier-cc-plugins" ]]; then
-					claude plugin disable "$p" --scope user 2>/dev/null || true
-					! is_on_at_user_scope "$p" || UNSYNCED_OPTIONAL_PLUGINS+="$p"$'\n'
-				fi
+				# On at user scope only: a switch in a project settings file pins an old copy for that project.
+				claude plugin enable "$p" --scope user 2>/dev/null || true
+				[[ -n "$(get_installed_version "$p")" ]] && is_on_at_user_scope "$p" || UNSYNCED_OPTIONAL_PLUGINS+="$p"$'\n'
 			done
 		fi
 	done
