@@ -51,10 +51,10 @@ assert_fails_hash() { [[ ! -f "$SYNCED_LISTS_HASH_FILE" ]] || { echo "  FAIL $1"
 assert_fails_hash "a plugin that is still on at user scope is not synced"
 echo '{"enabledPlugins":{"hookify@claude-plugins-official":false}}' >"$settings"
 claude() { return 1; }
-echo '{"enabledPlugins":{"cs-qa@appier-cc-plugins":true}}' >"$settings"
+echo '{"enabledPlugins":{"cs-jira@appier-cc-plugins":true,"cs-qa@appier-cc-plugins":false,"cs-ops@appier-cc-plugins":true}}' >"$settings"
 record_installed "${PLUGINS[@]}" cs-jira@appier-cc-plugins cs-qa@appier-cc-plugins cs-ops@appier-cc-plugins
 CLAUDE_SYNC_APPIER_CC_PLUGINS=y CLAUDE_SYNC_CS_ADS_INSIGHT=y install_optional
-assert_eq "cs-qa@appier-cc-plugins cs-ads-insight@cs-ads-insight" "$(echo $UNSYNCED_OPTIONAL_PLUGINS)" "a failed disable and a failed install are both reported"
+assert_eq "cs-qa@appier-cc-plugins cs-ads-insight@cs-ads-insight" "$(echo $UNSYNCED_OPTIONAL_PLUGINS)" "a failed enable and a failed install are both reported"
 unset -f claude
 UNSYNCED_OPTIONAL_PLUGINS="x@y"; cmd_sync_if_changed >/dev/null; UNSYNCED_OPTIONAL_PLUGINS=""
 assert_fails_hash "a failed optional install is not synced"
